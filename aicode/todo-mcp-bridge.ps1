@@ -361,16 +361,10 @@ try {
     }
     Remove-Item -LiteralPath $stateFile -Force -ErrorAction SilentlyContinue
 
-    $relayProbe = $null
-    try {
-        $relayProbe = New-Object System.Net.Sockets.TcpClient
-        $relayProbe.Connect($RelayAddress, $RelayPort)
-        $relayProbe.Close()
-    }
-    catch [System.Net.Sockets.SocketException] {
-        if ($relayProbe) { $relayProbe.Close() }
-        throw ("WSL reverse relay {0}:{1} is not reachable from Windows." -f $RelayAddress, $RelayPort)
-    }
+    # Do not probe the relay with a throwaway TCP connection: the WSL accept
+    # loop enqueues every accepted peer as a reverse request channel. Closing a
+    # probe here would leave a dead socket in that pool. The real connector
+    # below establishes the channels; Ensure waits for its connection log.
 
     $powerShellPath = Join-Path $PSHOME "powershell.exe"
     $argumentList = @(
