@@ -361,16 +361,10 @@ try {
     }
     Remove-Item -LiteralPath $stateFile -Force -ErrorAction SilentlyContinue
 
-    $relayProbe = $null
-    try {
-        $relayProbe = New-Object System.Net.Sockets.TcpClient
-        $relayProbe.Connect($RelayAddress, $RelayPort)
-        $relayProbe.Close()
-    }
-    catch [System.Net.Sockets.SocketException] {
-        if ($relayProbe) { $relayProbe.Close() }
-        throw ("WSL reverse relay {0}:{1} is not reachable from Windows." -f $RelayAddress, $RelayPort)
-    }
+    # Do not probe the relay with a throwaway TCP connection: the WSL accept
+    # loop enqueues every accepted peer as a reverse request channel. Closing a
+    # probe here would leave a dead socket in that pool. The real connector
+    # below establishes the channels; Ensure waits for its connection log.
 
     $powerShellPath = Join-Path $PSHOME "powershell.exe"
     $argumentList = @(
@@ -409,6 +403,24 @@ try {
             return
         }
         Start-Sleep -Milliseconds 125
+    }
+    # If the relay never accepted a channel, do not leave the background
+    # connector retrying forever after Ensure has already reported failure.
+    $startedConnector = @(
+        Get-ManagedConnectorProcesses $RelayAddress $RelayPort |
+            Where-Object { $_.ProcessId -eq [int]$process.Id }
+    )
+    foreach ($connector in $startedConnector) {
+        try {
+            Stop-ManagedConnectorProcess $connector
+        }
+        catch {
+            [System.IO.File]::AppendAllText(
+                $errorLog,
+                ("Failed to stop connector PID {0} after startup timeout: {1}{2}" -f
+                    $connector.ProcessId, $_.Exception.Message, [Environment]::NewLine)
+            )
+        }
     }
     throw "Todo MCP Windows reverse bridge did not connect to WSL; inspect $logFile and $errorLog."
 }
