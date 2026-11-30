@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 import importlib.util
 import queue
+import shlex
 import socket
 import struct
+import subprocess
+import tempfile
 import threading
 import unittest
 from unittest.mock import patch
@@ -170,6 +173,70 @@ class TodoMcpBridgeTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     proxy_module.ensure_ipv4_private(address, "test address")
 
+    @staticmethod
+    def extract_bash_function(source, name):
+        lines = source.splitlines(keepends=True)
+        start = next(
+            index for index, line in enumerate(lines)
+            if line.rstrip("\\r\\n") == f"{name}() {{"
+        )
+        for end in range(start + 1, len(lines)):
+            if lines[end].rstrip("\\r\\n") == "}":
+                return "".join(lines[start:end + 1])
+        raise AssertionError(f"Could not find end of Bash function: {name}")
+
+    def test_aicode_retries_transient_bridge_probe_failures(self):
+        source = AICODE.read_text(encoding="utf-8")
+        probe_function = self.extract_bash_function(
+            source, "todo_mcp_bridge_probe_until_ready"
+        )
+        self.assertIn('todo_mcp_bridge_probe_status "$url" "$timeout_seconds"', probe_function)
+        self.assertIn('todo_mcp_bridge_probe_until_ready "http://127.0.0.1:8766/mcp" 8 3 1', source)
+        self.assertIn('--timeout "$timeout_seconds"', source)
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            counter = Path(temp_dir) / "attempts"
+            script = "\\n".join([
+                probe_function,
+                f"counter={shlex.quote(str(counter))}",
+                "printf '0' > \"$counter\"",
+                "todo_mcp_bridge_probe_status() {",
+                "  count=\"$(cat \"$counter\")\"",
+                "  count=$((count + 1))",
+                "  printf '%s' \"$count\" > \"$counter\"",
+                "  if [ \"$count\" -lt 3 ]; then printf '000'; else printf '200'; fi",
+                "}",
+                "sleep() { :; }",
+                "status=\"$(todo_mcp_bridge_probe_until_ready http://127.0.0.1:8766/mcp 8 3 1)\"",
+                "[ \"$status\" = 200 ]",
+                "[ \"$(cat \"$counter\")\" = 3 ]",
+            ])
+            subprocess.run(["bash", "-c", script], check=True, capture_output=True, text=True)
+
+    def test_aicode_does_not_retry_authentication_failures(self):
+        source = AICODE.read_text(encoding="utf-8")
+        probe_function = self.extract_bash_function(
+            source, "todo_mcp_bridge_probe_until_ready"
+        )
+        with tempfile.TemporaryDirectory() as temp_dir:
+            counter = Path(temp_dir) / "attempts"
+            script = "\\n".join([
+                probe_function,
+                f"counter={shlex.quote(str(counter))}",
+                "printf '0' > \"$counter\"",
+                "todo_mcp_bridge_probe_status() {",
+                "  count=\"$(cat \"$counter\")\"",
+                "  count=$((count + 1))",
+                "  printf '%s' \"$count\" > \"$counter\"",
+                "  printf 'AUTH'",
+                "}",
+                "sleep() { :; }",
+                "status=\"$(todo_mcp_bridge_probe_until_ready http://127.0.0.1:8766/mcp 8 3 1)\"",
+                "[ \"$status\" = AUTH ]",
+                "[ \"$(cat \"$counter\")\" = 1 ]",
+            ])
+            subprocess.run(["bash", "-c", script], check=True, capture_output=True, text=True)
+
     def test_windows_bridge_reaps_orphans_and_serializes_connector_startup(self):
         source = WINDOWS_BRIDGE.read_text(encoding="utf-8")
         self.assertIn("Get-ManagedConnectorProcesses", source)
@@ -204,6 +271,8 @@ class TodoMcpBridgeTests(unittest.TestCase):
         self.assertNotIn("Task.WhenAny(requestPump, responsePump)", source)
         self.assertNotIn("TcpListener", source)
         self.assertNotIn("New-NetFirewallRule", source)
+        self.assertNotIn("$relayProbe.Connect($RelayAddress, $RelayPort)", source)
+        self.assertIn("throwaway TCP connection", source)
 
     def test_aicode_starts_wsl_listener_before_windows_outbound_connector(self):
         source = AICODE.read_text(encoding="utf-8")
