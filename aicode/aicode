@@ -297,50 +297,6 @@ ensure_caracal_mcp() {
     return 0
 }
 
-todo_mcp_bridge_probe_status() {
-    local url="$1"
-    local timeout_seconds="${2:-8}"
-    local client="${TODO_MCP_CLIENT:-$MANUL_CANONICAL_DIR/todo-mcp-client.py}"
-    local rc=0
-
-    if ! command -v python3 >/dev/null 2>&1 || [ ! -r "$client" ]; then
-        printf '000'
-        return 0
-    fi
-
-    python3 "$client" --url "$url" --probe --timeout "$timeout_seconds" >/dev/null 2>&1 || rc=$?
-    case "$rc" in
-        0) printf '200' ;;
-        3) printf 'AUTH' ;;
-        *) printf '000' ;;
-    esac
-}
-
-todo_mcp_bridge_probe_until_ready() {
-    local url="$1"
-    local timeout_seconds="${2:-8}"
-    local max_attempts="${3:-3}"
-    local retry_interval="${4:-1}"
-    local attempt status="000"
-
-    for ((attempt = 1; attempt <= max_attempts; attempt++)); do
-        status="$(todo_mcp_bridge_probe_status "$url" "$timeout_seconds")"
-        case "$status" in
-            200|AUTH)
-                printf '%s' "$status"
-                return 0
-                ;;
-        esac
-
-        if (( attempt < max_attempts )); then
-            echo "Todo MCP bridge probe attempt $attempt/$max_attempts failed (status $status); retrying in ${retry_interval}s." >&2
-            sleep "$retry_interval"
-        fi
-    done
-
-    printf '%s' "$status"
-}
-
 ensure_todo_mcp_bridge() {
     export TODO_LOCAL_MCP_AVAILABLE=0 TODO_LOCAL_MCP_CONNECTED=0
     unset TODO_LOCAL_MCP_URL
@@ -429,6 +385,50 @@ ensure_todo_mcp_bridge() {
         echo "Check that Todo Desktop is running with todo.localMcpServer enabled." >&2
     fi
     return 0
+}
+
+todo_mcp_bridge_probe_status() {
+    local url="$1"
+    local timeout_seconds="${2:-8}"
+    local client="${TODO_MCP_CLIENT:-$MANUL_CANONICAL_DIR/todo-mcp-client.py}"
+    local rc=0
+
+    if ! command -v python3 >/dev/null 2>&1 || [ ! -r "$client" ]; then
+        printf '000'
+        return 0
+    fi
+
+    python3 "$client" --url "$url" --probe --timeout "$timeout_seconds" >/dev/null 2>&1 || rc=$?
+    case "$rc" in
+        0) printf '200' ;;
+        3) printf 'AUTH' ;;
+        *) printf '000' ;;
+    esac
+}
+
+todo_mcp_bridge_probe_until_ready() {
+    local url="$1"
+    local timeout_seconds="${2:-8}"
+    local max_attempts="${3:-3}"
+    local retry_interval="${4:-1}"
+    local attempt status="000"
+
+    for ((attempt = 1; attempt <= max_attempts; attempt++)); do
+        status="$(todo_mcp_bridge_probe_status "$url" "$timeout_seconds")"
+        case "$status" in
+            200|AUTH)
+                printf '%s' "$status"
+                return 0
+                ;;
+        esac
+
+        if (( attempt < max_attempts )); then
+            echo "Todo MCP bridge probe attempt $attempt/$max_attempts failed (status $status); retrying in ${retry_interval}s." >&2
+            sleep "$retry_interval"
+        fi
+    done
+
+    printf '%s' "$status"
 }
 
 verify_opencode_caracal_config() {
