@@ -178,10 +178,10 @@ class TodoMcpBridgeTests(unittest.TestCase):
         lines = source.splitlines(keepends=True)
         start = next(
             index for index, line in enumerate(lines)
-            if line.rstrip("\\r\\n") == f"{name}() {{"
+            if line.rstrip("\r\n") == f"{name}() {{"
         )
         for end in range(start + 1, len(lines)):
-            if lines[end].rstrip("\\r\\n") == "}":
+            if lines[end].rstrip("\r\n") == "}":
                 return "".join(lines[start:end + 1])
         raise AssertionError(f"Could not find end of Bash function: {name}")
 
@@ -196,7 +196,7 @@ class TodoMcpBridgeTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temp_dir:
             counter = Path(temp_dir) / "attempts"
-            script = "\\n".join([
+            script = "\n".join([
                 probe_function,
                 f"counter={shlex.quote(str(counter))}",
                 "printf '0' > \"$counter\"",
@@ -220,7 +220,7 @@ class TodoMcpBridgeTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as temp_dir:
             counter = Path(temp_dir) / "attempts"
-            script = "\\n".join([
+            script = "\n".join([
                 probe_function,
                 f"counter={shlex.quote(str(counter))}",
                 "printf '0' > \"$counter\"",
