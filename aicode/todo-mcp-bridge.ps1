@@ -404,6 +404,24 @@ try {
         }
         Start-Sleep -Milliseconds 125
     }
+    # If the relay never accepted a channel, do not leave the background
+    # connector retrying forever after Ensure has already reported failure.
+    $startedConnector = @(
+        Get-ManagedConnectorProcesses $RelayAddress $RelayPort |
+            Where-Object { $_.ProcessId -eq [int]$process.Id }
+    )
+    foreach ($connector in $startedConnector) {
+        try {
+            Stop-ManagedConnectorProcess $connector
+        }
+        catch {
+            [System.IO.File]::AppendAllText(
+                $errorLog,
+                ("Failed to stop connector PID {0} after startup timeout: {1}{2}" -f
+                    $connector.ProcessId, $_.Exception.Message, [Environment]::NewLine)
+            )
+        }
+    }
     throw "Todo MCP Windows reverse bridge did not connect to WSL; inspect $logFile and $errorLog."
 }
 finally {
