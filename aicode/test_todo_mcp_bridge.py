@@ -249,6 +249,8 @@ class TodoMcpBridgeTests(unittest.TestCase):
         self.assertIn("Global\\GlobalSkillsTodoMcpBridgeEnsure", source)
         self.assertIn("Global\\GlobalSkillsTodoMcpBridgeConnect_", source)
         self.assertIn("$connectMutex.WaitOne(0)", source)
+        self.assertIn("Get-ManagedConnectorProcesses $RelayAddress $RelayPort |", source)
+        self.assertIn("after startup timeout", source)
 
     def test_windows_bridge_only_initiates_outbound_channels(self):
         source = WINDOWS_BRIDGE.read_text(encoding="utf-8")
