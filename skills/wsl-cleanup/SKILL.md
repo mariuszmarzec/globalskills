@@ -25,7 +25,7 @@ This skill does not resize, compact, export, import, unregister, relocate, or co
 6. Do not delete or rename a LiteLLM log while its process may still hold the file open. If the active writer cannot be identified, stop and report the uncertainty.
 7. Do not print secrets, tokens, authorization headers, full service logs, or environment contents. Log inspection must be limited to metadata and, only when needed, a carefully redacted excerpt.
 8. Do not restart Docker, LiteLLM, Manul, OpenClaw, OpenCode, Caracal, or other services as part of routine cleanup. If a service is unhealthy, stop cleanup and diagnose separately.
-9. Never use `--force` to suppress an interactive confirmation. Let the operator see the final command prompt before confirming.
+9. Never use `--force` to bypass an interactive confirmation. The only narrowly scoped exception is npm's `npm cache clean --force`: explain that npm requires this flag and obtain explicit approval for that exact command before running it. For Docker, let the operator see the final interactive confirmation prompt.
 10. If a path, package, process, or ownership is ambiguous, do not guess. Preserve it and report what must be verified.
 
 ## Phase 1 — Verify the target and capture a baseline
