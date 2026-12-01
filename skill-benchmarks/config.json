@@ -13,6 +13,7 @@
     "review-strategy": "Context-heavy review workflow with project-specific judgment; requires a dedicated review fixture and quality rubric.",
     "specification-driven-development": "Multi-phase human-approved GitHub workflow with external PR/issue state and delegated agents; validated by isolated Manul E2E tests rather than the single-agent fixture runner.",
     "freellmapi-environment": "Host-wide provider/service configuration with secret-bearing process environments and live FreeLLMAPI, LiteLLM and Ollama endpoints; validate with dedicated service healthchecks rather than the generic fixture runner.",
-    "team-workflow": "Multi-repository coordination spans the live Manul queue, multiple external trackers, independent workspaces and real pull requests; validate with dedicated Manul Team E2E and GitHub integration tests rather than the single-agent fixture runner."
+    "team-workflow": "Multi-repository coordination spans the live Manul queue, multiple external trackers, independent workspaces and real pull requests; validate with dedicated Manul Team E2E and GitHub integration tests rather than the single-agent fixture runner.",
+    "wsl-cleanup": "Destructive host-wide cleanup across live WSL, Docker, Android SDK, npm and LiteLLM state; validate through read-only audits, exact operator approval and environment-aware post-cleanup checks rather than the generic fixture runner."
   }
 }
