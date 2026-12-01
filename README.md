@@ -319,6 +319,7 @@ Issues/PRs and workflow checkpoints, so work can resume in another runtime.
 | `unit-testing-android` | Android-specific unit and integration testing practices for JVM, instrumented, and UI tests. Use when designing or implementing tests for Android applications. |
 | `unit-testing-language-agnostic` | Language-agnostic unit and integration testing principles. Use when designing, writing, or reviewing automated tests in any language or framework. |
 | `wsl-ai-dev-autopilot-multi-device` | Set up WSL2 AI development with one FreeLLMAPI-backed LiteLLM chat group (free-cloud), a separate local Ollama embedding alias for Caracal RAG, and a shared Zsh environment for OpenCode and Manul. |
+| `wsl-cleanup` | Audit WSL2 disk usage and safely reclaim approved Docker build cache, unused Android SDK packages, npm cache, and oversized LiteLLM logs. Use when investigating or cleaning WSL storage. |
 | `youtube-downloader` | Download audio from YouTube URLs using yt-dlp with proper configuration to handle YouTube's JavaScript challenges. Includes best practices for rate limiting, format selection, and filename normalization. |
 | `yt-dlp-downloader` | Robust YouTube downloading and audio extraction via yt-dlp with anti-bot bypass flags (--user-agent, --extractor-args, --no-check-certificates) and oEmbed fallback search. Use when downloading videos or MP3s from YouTube URLs with yt-dlp to guarantee success. |
 
