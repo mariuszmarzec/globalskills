@@ -343,7 +343,7 @@ Issues/PRs and workflow checkpoints, so work can resume in another runtime.
 
 ## Agents (multi-agent orchestration)
 
-Canonical agent definitions live in `agents/<name>.md`. Each file contains one shared prompt body, Globalskills metadata, and separate `[opencode]` / `[copilot]` configuration tables. The installer generates native OpenCode V2, Copilot custom-agent, Claude Code subagent, and Manul YAML-frontmatter files; Manul adapters strip the YAML frontmatter and prepend the same prompt body. Never edit generated files directly. OpenCode agents use the V2 frontmatter schema, including ordered `permissions` rules; deprecated V1 `permission` and per-agent `temperature` fields are not emitted. The Model column below lists OpenCode selectors: the current catalog key is `freeLLMAPI` (selector `litellm/freeLLMAPI`, upstream `modelID: "free-cloud"`). OpenClaw uses its own selector `litellm/free-cloud`; Manul does not set or override a model. Copilot agents inherit the model selected in VS Code unless a Copilot-specific model is explicitly configured. Roles define WHAT to do; model tiers and runtime adapters define HOW to execute them.
+Canonical agent definitions live in `agents/<name>.md`. Each file contains one shared prompt body, Globalskills metadata, and optional runtime-specific `[opencode]`, `[copilot]`, and `[claude]` configuration tables. The installer generates native OpenCode V2, Copilot custom-agent, Claude Code subagent, and Manul YAML-frontmatter files; Manul adapters strip the YAML frontmatter and prepend the same prompt body. Never edit generated files directly. OpenCode agents use the V2 frontmatter schema, including ordered `permissions` rules; deprecated V1 `permission` and per-agent `temperature` fields are not emitted. The Model column below lists OpenCode selectors: the current catalog key is `freeLLMAPI` (selector `litellm/freeLLMAPI`, upstream `modelID: "free-cloud"`). OpenClaw uses its own selector `litellm/free-cloud`; Manul does not set or override a model. Copilot agents inherit the model selected in VS Code unless a Copilot-specific model is explicitly configured. Roles define WHAT to do; model tiers and runtime adapters define HOW to execute them.
 
 | Agent | Mode | Default tier | OpenCode selector | Read-only |
 |-------|------|-------------|-------|-----------|
@@ -368,6 +368,26 @@ Canonical agent definitions live in `agents/<name>.md`. Each file contains one s
 
 Set `default_agent: "orchestrator"` in `~/.config/opencode/opencode.json` to
 route every new session through the orchestrator.
+
+### Model routing by runtime
+
+Model routing is deliberately independent per runtime:
+
+- OpenCode keeps using its configured `litellm/freeLLMAPI` selector.
+- Claude Code uses native subscription model aliases; it never receives the OpenCode LiteLLM selector or requires an Anthropic API key when signed in through the Claude subscription.
+
+NaN
+
+| Globalskills tier | Claude Code model | Effort |
+|---|---|---|
+| `cheap` | `haiku` | Model default |
+| `normal` | `sonnet` | Model default |
+| `strong` | `opus` | Model default |
+| `expert` | `opus` | `high` |
+
+NaN
+
+NaN
 
 ## Manul 🐈
 
