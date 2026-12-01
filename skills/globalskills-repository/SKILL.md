@@ -34,13 +34,20 @@ runtime-specific Markdown format:
 
 Claude Code receives its own copies of complete skill directories under
 `~/.claude/skills` and native subagent definitions under `~/.claude/agents`.
-Optional `[claude]` TOML metadata configures Claude-specific frontmatter; when
-omitted, the shared name, description, and prompt body are still generated.
+Optional `[claude]` TOML metadata configures Claude-specific frontmatter. When
+`model` is omitted, the installer maps `globalskills.model_tier` to Claude's
+subscription aliases: `cheap` → `haiku`, `normal` → `sonnet`, `strong` → `opus`,
+and `expert` → `opus` with `effort: high`. OpenCode's `litellm/freeLLMAPI`
+selector is never copied into Claude files. Fable remains an explicit opt-in
+because it may consume separate usage credits depending on the subscription.
+When `[claude]` is omitted, the shared name, description, and prompt body are
+still generated with the tier-based model default.
 The generated files are managed output. Make prompt and metadata changes in
 `agents/<name>.md`, not in generated runtime files. Manul's OpenClaw, Codex, and
 Claude Code adapters read role files from `~/.agents/agents/` and strip their
 YAML frontmatter; OpenCode uses its native generated agents, Copilot uses
-its own custom-agent format, and Claude Code uses native subagent frontmatter. The OpenCode adapter emits
+its own custom-agent format, and Claude Code uses native subagent frontmatter
+with subscription model aliases selected independently from OpenCode. The OpenCode adapter emits
 V2 `permissions` rules and current fields; the Copilot adapter emits Copilot
 custom-agent frontmatter. OpenCode V1-only fields such as `permission` and
 per-agent `temperature` are not copied into V2 output.
