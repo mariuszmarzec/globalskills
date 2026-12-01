@@ -20,6 +20,8 @@ Native install destinations:
 - `~/.agents/skills` — one shared skills copy discovered by OpenCode, GitHub Copilot in VS Code, and Manul.
 - `~/.config/opencode/agents` — generated OpenCode agent files.
 - `~/.copilot/agents` — generated GitHub Copilot agent files.
+- `~/.claude/skills` — complete native Claude Code skill directories.
+- `~/.claude/agents` — generated Claude Code subagent files.
 - `~/.agents/agents` — generated YAML-frontmatter role files consumed by Manul's OpenClaw, Codex, and Claude Code adapters.
 - `~/.local/bin/globalskills` — CLI entry point (single-file symlink).
 - `~/.aicode/aicode` — maintained launcher (single-file symlink; existing launchers are backed up).
@@ -80,7 +82,7 @@ are installed through Homebrew. Install the required packages once:
 
 The Manul installer also requires the GitHub CLI (gh), jq, SQLite (sqlite3),
 and Python 3. Install at least one supported agent runtime (OpenClaw, OpenCode,
-Codex, or Claude Code) separately.
+Codex, Claude Code, or GitHub Copilot) separately.
 
 ```bash
 brew install bash coreutils util-linux gh jq sqlite python zsh
@@ -324,7 +326,7 @@ Issues/PRs and workflow checkpoints, so work can resume in another runtime.
 
 ## Agents (multi-agent orchestration)
 
-Canonical agent definitions live in `agents/<name>.md`. Each file contains one shared prompt body, Globalskills metadata, and separate `[opencode]` / `[copilot]` configuration tables. The installer generates native OpenCode V2, Copilot custom-agent, and Manul YAML-frontmatter files; Manul adapters strip the YAML frontmatter and prepend the same prompt body. Never edit generated files directly. OpenCode agents use the V2 frontmatter schema, including ordered `permissions` rules; deprecated V1 `permission` and per-agent `temperature` fields are not emitted. The Model column below lists OpenCode selectors: the current catalog key is `freeLLMAPI` (selector `litellm/freeLLMAPI`, upstream `modelID: "free-cloud"`). OpenClaw uses its own selector `litellm/free-cloud`; Manul does not set or override a model. Copilot agents inherit the model selected in VS Code unless a Copilot-specific model is explicitly configured. Roles define WHAT to do; model tiers and runtime adapters define HOW to execute them.
+Canonical agent definitions live in `agents/<name>.md`. Each file contains one shared prompt body, Globalskills metadata, and separate `[opencode]` / `[copilot]` configuration tables. The installer generates native OpenCode V2, Copilot custom-agent, Claude Code subagent, and Manul YAML-frontmatter files; Manul adapters strip the YAML frontmatter and prepend the same prompt body. Never edit generated files directly. OpenCode agents use the V2 frontmatter schema, including ordered `permissions` rules; deprecated V1 `permission` and per-agent `temperature` fields are not emitted. The Model column below lists OpenCode selectors: the current catalog key is `freeLLMAPI` (selector `litellm/freeLLMAPI`, upstream `modelID: "free-cloud"`). OpenClaw uses its own selector `litellm/free-cloud`; Manul does not set or override a model. Copilot agents inherit the model selected in VS Code unless a Copilot-specific model is explicitly configured. Roles define WHAT to do; model tiers and runtime adapters define HOW to execute them.
 
 | Agent | Mode | Default tier | OpenCode selector | Read-only |
 |-------|------|-------------|-------|-----------|
