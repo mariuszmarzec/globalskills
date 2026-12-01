@@ -3,7 +3,7 @@
 Shared Agent Skills and canonical multi-runtime agent definitions.
 Each skill lives in its own folder with a `SKILL.md` definition file. Each agent
 has one canonical `agents/<name>.md` source; the installer generates native
-OpenCode and GitHub Copilot agent files from that source.
+OpenCode, GitHub Copilot, and Claude Code agent files from that source.
 
 ## Quick Install
 
@@ -12,12 +12,12 @@ wget -qO /tmp/install-globalskills.sh https://raw.githubusercontent.com/mariuszm
 ```
 
 This clones/updates `~/.globalskills`, installs native skills and generates
-agents for OpenCode, GitHub Copilot, and Manul, then prepares the standalone Manul
+agents for OpenCode, GitHub Copilot, Claude Code, and Manul, then prepares the standalone Manul
 source at `~/.manul-repo` and runtime under `~/.manul`.
 
 Native install destinations:
 
-- `~/.agents/skills` — one shared skills copy discovered by OpenCode, GitHub Copilot in VS Code, and Manul.
+- `~/.agents/skills` — shared skills copy discovered by OpenCode, GitHub Copilot in VS Code, and Manul.
 - `~/.config/opencode/agents` — generated OpenCode agent files.
 - `~/.copilot/agents` — generated GitHub Copilot agent files.
 - `~/.claude/skills` — complete native Claude Code skill directories.
@@ -29,7 +29,9 @@ Native install destinations:
 
 Skills are copied as complete directories, including scripts and references.
 Agents are generated from one canonical source file into each runtime's native
-Markdown format. Manul receives YAML-frontmatter role files at `~/.agents/agents`,
+Markdown format. Claude Code receives its own skill copies and subagents under
+`~/.claude`; optional `[claude]` TOML tables in canonical agent files configure
+Claude-specific fields such as `tools`, `model`, `permissionMode`, and `maxTurns`. Manul receives YAML-frontmatter role files at `~/.agents/agents`,
 which its adapters strip before using the shared prompt body. Installed resources are tracked in
 `~/.local/state/globalskills/manifest.json` (or
 `$XDG_STATE_HOME/globalskills/manifest.json`).
@@ -47,6 +49,21 @@ Do not create a separate `.zshenv`, `.bashrc`, or Manul PATH configuration.
 The existing `~/.zshrc` is the source of truth for the operator's exported
 PATH, provider settings and tool locations. Manul's direct/unattended runtime
 loads that same file through its Zsh bootstrap.
+
+
+### Claude Code agent metadata
+
+Claude Code agents are generated from the same `agents/<name>.md` source as the other runtimes. Add an optional TOML table to configure Claude-native frontmatter; supported fields include `tools`, `disallowedTools`, `model`, `permissionMode`, `maxTurns`, `skills`, `mcpServers`, `hooks`, `memory`, `background`, `isolation`, `effort`, and `color`.
+
+```toml
+[claude]
+tools = ["Read", "Grep", "Glob"]
+model = "sonnet"
+permissionMode = "default"
+maxTurns = 20
+```
+
+When `[claude]` is omitted, the installer still generates a native Claude Code subagent with its canonical name, description, and shared prompt body. Claude skills are copied to `~/.claude/skills` (not symlinked), and `globalskills status` checks both Claude skills and agents.
 
 ## Updating
 
