@@ -160,7 +160,7 @@ def render_agent(path: Path, runtime: str):
         frontmatter = {"name": name, "description": description}
         target = f"{name}.md"
     else:
-        config = metadata.get(runtime)
+        config = metadata.get(runtime, {} if runtime == "claude" else None)
         if not isinstance(config, dict):
             raise InstallerError(f"{path}: missing [{runtime}] config")
     if runtime == "claude":
