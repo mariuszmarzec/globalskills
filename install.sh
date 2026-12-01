@@ -68,7 +68,7 @@ else
   bash "$MANUL_CANONICAL_DIR/install-manul.sh" --init-state
 fi
 
-echo "Installing native skills and agents for OpenCode and GitHub Copilot..."
+echo "Installing native skills and agents for OpenCode, GitHub Copilot, Claude Code, and Manul..."
 python3 "$REPO_DIR/installer/globalskills.py" --source "$REPO_DIR" install --runtime all
 
 # Install a single-file CLI symlink. Runtime resource directories are copied,
@@ -156,5 +156,7 @@ fi
 echo "Done. Shared skills (OpenCode, Copilot, Manul): $HOME/.agents/skills"
 echo "Done. OpenCode agents: $HOME/.config/opencode/agents"
 echo "Done. Copilot agents: $HOME/.copilot/agents"
+echo "Done. Claude Code skills: $HOME/.claude/skills"
+echo "Done. Claude Code agents: $HOME/.claude/agents"
 echo "Done. Manul role definitions: $HOME/.agents/agents"
 echo "Run 'globalskills status' to inspect installed resources."
