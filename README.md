@@ -147,7 +147,6 @@ under %LOCALAPPDATA%/GlobalSkills/TodoMcpBridge; the WSL log is
 the WSL address or bridge code changes.
 
 ## Fiteo backend MCP (remote)
-
 The operator-owned OpenCode JSON/JSONC config contains the static remote
 `fiteo` MCP server entry. `aicode` loads the operator environment and verifies
 required Caracal readiness, but does not generate, migrate, back up, or rewrite
@@ -297,8 +296,7 @@ Issues/PRs and workflow checkpoints, so work can resume in another runtime.
 | `agent-orchestration` | Rules for the Globalskills multi-agent orchestration system across OpenCode, GitHub Copilot, and Manul. Use when running as the orchestrator, deciding which role agent to dispatch, selecting model tiers, escalating, or producing the routing report. Applies to architect, coder, reviewer, debugger, researcher, tester, security, performance, and refactorer roles. |
 | `ai-commit-attribution` | Preserve the human developer as the Git commit author and add a Co-authored-by trailer to every AI-created commit. Use whenever creating a Git commit. Never change Git author config, never use --author, and always append the OpenCode <opencode@ai.local> trailer (or the identity of the active agent outside OpenCode). |
 | `android-clean-architecture` | Android clean architecture patterns for layered applications using Kotlin, coroutines, caching strategies, MVI state management, and reactive programming. |
-| `chatgpt-supervised-workflow` | Enforce an evidence-driven execution workflow for tasks originating from ChatGPT. Use when a task contains a ChatGPT chatId or explicitly identifies ChatGPT as the supervisor. Focus on preserving task context, making small verifiable changes, independently validating results, and never claiming completion without evidence. |
-| `compose-ui-readability` | Jetpack Compose guidance for readable Android UI structure, proportionate composable extraction, and sensible state ownership. Use when writing, reviewing, or refactoring Compose UI. |
+| `chatgpt-supervised-workflow` | Enforce an evidence-driven execution workflow for tasks originating from ChatGPT. Use when a task contains a ChatGPT chatId or explicitly identifies ChatGPT as the supervisor. Focus on preserving task context, making small verifiable changes, independently validating results, and never claiming completion without evidence. || `compose-ui-readability` | Jetpack Compose guidance for readable Android UI structure, proportionate composable extraction, and sensible state ownership. Use when writing, reviewing, or refactoring Compose UI. |
 | `feature-branching-strategy` | Branching strategy for changes made by an AI agent. Use whenever pushing code changes to a repository (except the ~/.globalskills repo) — always create a feature/<ISSUE_NUMBER-if-exists>-<DESCRIPTION> branch, or bugfix/<DESCRIPTION> for bug fixes, and never push directly to the main branch. |
 | `fiteo-access` | Use whenever an agent needs to connect to a running Fiteo backend, determine its runtime base URL, use the Manul account, or make authenticated Fiteo HTTP requests. Runtime settings come from environment variables; never hardcode or disclose their values. |
 | `fiteo-backend-api` | Use whenever the user asks about Fiteo backend API endpoints or contracts, including routes, HTTP methods, request/response payloads, DTOs, query/path parameters, authentication, validation, status codes, pagination, or implementing/reviewing code that calls or exposes a Fiteo endpoint. Before answering, search the indexed Fiteo API documentation through the caracal-rag MCP server. |
@@ -319,6 +317,7 @@ Issues/PRs and workflow checkpoints, so work can resume in another runtime.
 | `unit-testing-android` | Android-specific unit and integration testing practices for JVM, instrumented, and UI tests. Use when designing or implementing tests for Android applications. |
 | `unit-testing-language-agnostic` | Language-agnostic unit and integration testing principles. Use when designing, writing, or reviewing automated tests in any language or framework. |
 | `wsl-ai-dev-autopilot-multi-device` | Set up WSL2 AI development with one FreeLLMAPI-backed LiteLLM chat group (free-cloud), a separate local Ollama embedding alias for Caracal RAG, and a shared Zsh environment for OpenCode and Manul. |
+| `wsl-cleanup` | Audit WSL2 disk usage and safely reclaim approved Docker build cache, unused Android SDK packages, npm cache, and oversized LiteLLM logs. Use when investigating or cleaning WSL storage. |
 | `youtube-downloader` | Download audio from YouTube URLs using yt-dlp with proper configuration to handle YouTube's JavaScript challenges. Includes best practices for rate limiting, format selection, and filename normalization. |
 | `yt-dlp-downloader` | Robust YouTube downloading and audio extraction via yt-dlp with anti-bot bypass flags (--user-agent, --extractor-args, --no-check-certificates) and oEmbed fallback search. Use when downloading videos or MP3s from YouTube URLs with yt-dlp to guarantee success. |
 
