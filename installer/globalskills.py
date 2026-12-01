@@ -13,7 +13,7 @@ import time
 import uuid
 from pathlib import Path, PurePosixPath
 
-RUNTIMES = ("opencode", "copilot", "manul")
+RUNTIMES = ("opencode", "copilot", "manul", "claude")
 REPOSITORY = "mariuszmarzec/globalskills"
 
 
@@ -163,6 +163,19 @@ def render_agent(path: Path, runtime: str):
         config = metadata.get(runtime)
         if not isinstance(config, dict):
             raise InstallerError(f"{path}: missing [{runtime}] config")
+    if runtime == "claude":
+        allowed = {
+            "tools", "disallowedTools", "model", "permissionMode", "maxTurns",
+            "skills", "mcpServers", "hooks", "memory", "background", "isolation",
+            "effort", "color",
+        }
+        unsupported = set(config) - allowed
+        if unsupported:
+            raise InstallerError(
+                f"{path}: unsupported Claude Code agent fields: {', '.join(sorted(unsupported))}"
+            )
+        frontmatter = {"name": name, "description": description, **config}
+        target = f"{name}.md"
     if runtime == "opencode":
         allowed = {"mode", "model", "steps", "permissions"}
         unsupported = set(config) - allowed
@@ -270,6 +283,7 @@ def runtime_roots(home: Path):
         "opencode": {"agents": home / ".config" / "opencode" / "agents"},
         "copilot": {"agents": home / ".copilot" / "agents"},
         "manul": {"agents": home / ".agents" / "agents"},
+        "claude": {"skills": home / ".claude" / "skills", "agents": home / ".claude" / "agents"},
     }
 
 
@@ -322,7 +336,7 @@ def load_manifest(path: Path):
     empty = {
         "schemaVersion": 1, "source": {},
         "shared": {"skills": {}},
-        "runtimes": {runtime: {"agents": {}} for runtime in RUNTIMES},
+        "runtimes": {runtime: {"agents": {}, **({"skills": {}} if runtime == "claude" else {})} for runtime in RUNTIMES},
     }
     if not path.exists():
         return empty
@@ -336,6 +350,8 @@ def load_manifest(path: Path):
     for runtime in RUNTIMES:
         runtime_data = data.setdefault("runtimes", {}).setdefault(runtime, {})
         runtime_data.setdefault("agents", {})
+        if runtime == "claude":
+            runtime_data.setdefault("skills", {})
     return data
 
 
@@ -501,7 +517,7 @@ def install_or_update(args):
     changed = False
     conflict = False
     for runtime in processing:
-        kinds = ("skills",) if runtime == "shared" else ("agents",)
+        kinds = ("skills",) if runtime == "shared" else (("skills", "agents") if runtime == "claude" else ("agents",))
         for kind in kinds:
             root = roots[runtime][kind]
             try:
@@ -513,9 +529,9 @@ def install_or_update(args):
             records = (
                 manifest["shared"]["skills"]
                 if runtime == "shared"
-                else manifest["runtimes"][runtime]["agents"]
+                else manifest["runtimes"][runtime][kind]
             )
-            available = inventories[runtime][kind]
+            available = inventories["shared"]["skills"] if runtime == "claude" and kind == "skills" else inventories[runtime][kind]
             for name, item in sorted(available.items()):
                 previous = records.get(name)
                 action, reason = classify(root, kind, item, previous)
@@ -586,6 +602,11 @@ def rollback(args):
         record = manifest["shared"]["skills"].get(name)
         if record and record.get("previous"):
             matches.append(("shared", "skills", record))
+        for runtime in selected:
+            if runtime == "claude":
+                record = manifest["runtimes"][runtime].get("skills", {}).get(name)
+                if record and record.get("previous"):
+                    matches.append((runtime, "skills", record))
     if not wanted or wanted == "agents":
         for runtime in selected:
             record = manifest["runtimes"][runtime]["agents"].get(name)
@@ -655,16 +676,19 @@ def show_status(args):
             print(f"MISSING-SOURCE shared/skills/{name}")
             dirty = True
     for runtime in selected:
-        available = inventory(source, runtime)["agents"]
-        records = manifest["runtimes"][runtime]["agents"]
-        for name, item in sorted(available.items()):
-            status, reason = classify(roots[runtime]["agents"], "agents", item, records.get(name))
-            print(f"{status.upper()} {runtime}/agents/{name}" + (f": {reason}" if reason else ""))
-            dirty |= status != "current"
-        for name, record in sorted(records.items()):
-            if name not in available and record.get("sourceDigest") is not None:
-                print(f"MISSING-SOURCE {runtime}/agents/{name}")
-                dirty = True
+        available_inventory = inventory(source, runtime)
+        kinds = ("skills", "agents") if runtime == "claude" else ("agents",)
+        for kind in kinds:
+            available = shared if runtime == "claude" and kind == "skills" else available_inventory[kind]
+            records = manifest["runtimes"][runtime][kind]
+            for name, item in sorted(available.items()):
+                status, reason = classify(roots[runtime][kind], kind, item, records.get(name))
+                print(f"{status.upper()} {runtime}/{kind}/{name}" + (f": {reason}" if reason else ""))
+                dirty |= status != "current"
+            for name, record in sorted(records.items()):
+                if name not in available and record.get("sourceDigest") is not None:
+                    print(f"MISSING-SOURCE {runtime}/{kind}/{name}")
+                    dirty = True
     print(f"Source commit: {source_commit(source)}")
     print(f"Manifest: {state / 'manifest.json'}")
     return 1 if dirty else 0
