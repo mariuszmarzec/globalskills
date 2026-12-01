@@ -32,6 +32,10 @@ runtime-specific Markdown format:
 - Claude Code agents: `~/.claude/agents/`
 - Manul role definitions: `~/.agents/agents/` (Manul adapters strip YAML frontmatter before prepending the shared prompt body)
 
+Claude Code receives its own copies of complete skill directories under
+`~/.claude/skills` and native subagent definitions under `~/.claude/agents`.
+Optional `[claude]` TOML metadata configures Claude-specific frontmatter; when
+omitted, the shared name, description, and prompt body are still generated.
 The generated files are managed output. Make prompt and metadata changes in
 `agents/<name>.md`, not in generated runtime files. Manul's OpenClaw, Codex, and
 Claude Code adapters read role files from `~/.agents/agents/` and strip their
