@@ -92,7 +92,7 @@ disable_model_invocation = false
         self.assertIn("Never modify code.", copilot)
         data = self.manifest()
         self.assertIn("sample-skill", data["shared"]["skills"])
-        for runtime in ("opencode", "copilot", "manul"):
+        for runtime in ("opencode", "copilot", "manul", "claude"):
             self.assertIn("reviewer", data["runtimes"][runtime]["agents"])
 
     def test_install_is_idempotent_and_status_is_clean(self):
