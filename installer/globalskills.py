@@ -174,7 +174,22 @@ def render_agent(path: Path, runtime: str):
             raise InstallerError(
                 f"{path}: unsupported Claude Code agent fields: {', '.join(sorted(unsupported))}"
             )
-        frontmatter = {"name": name, "description": description, **config}
+        # Keep Claude's subscription-native model routing independent from
+        # OpenCode's LiteLLM selector. Map the shared tier metadata to Claude
+        # aliases so aliases follow the latest models available to the account.
+        tier = metadata.get("globalskills", {}).get("model_tier")
+        tier_defaults = {
+            "cheap": {"model": "haiku"},
+            "normal": {"model": "sonnet"},
+            "strong": {"model": "opus"},
+            # Expert work uses Opus with stronger reasoning effort. Fable is
+            # intentionally opt-in because it can consume separate usage credits.
+            "expert": {"model": "opus", "effort": "high"},
+        }
+        defaults = tier_defaults.get(tier)
+        if defaults is None:
+            raise InstallerError(f"{path}: unsupported Globalskills model_tier for Claude: {tier!r}")
+        frontmatter = {"name": name, "description": description, **defaults, **config}
         target = f"{name}.md"
     if runtime == "opencode":
         allowed = {"mode", "model", "steps", "permissions"}
