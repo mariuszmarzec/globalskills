@@ -167,7 +167,8 @@ def render_agent(path: Path, runtime: str):
         allowed = {
             "tools", "disallowedTools", "model", "permissionMode", "maxTurns",
             "skills", "mcpServers", "hooks", "memory", "background", "isolation",
-            "effort", "color",
+            "effort", "color", "autoCompactWindow", "omitClaudeMd",
+            "initialPrompt", "experimental",
         }
         unsupported = set(config) - allowed
         if unsupported:
