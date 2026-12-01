@@ -141,6 +141,7 @@ Current exclusions:
 - `android-clean-architecture`
 - `agent-orchestration`
 - `review-strategy`
+- `wsl-cleanup`
 
 The runner does not add benchmarks to CI. The benchmark suite is intentionally
 a developer-facing evaluation tool. Unit tests for the runner and adapters can
