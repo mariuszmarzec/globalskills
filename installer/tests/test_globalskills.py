@@ -100,6 +100,22 @@ disable_model_invocation = false
         self.assertEqual(0, self.run_cli("install"))
         self.assertEqual(0, self.run_cli("status"))
 
+    def test_claude_code_installs_native_skills_and_agents(self):
+        agent = self.source / "agents" / "reviewer.md"
+        text = agent.read_text(encoding="utf-8")
+        text = text.replace('[copilot]', '[claude]\\ntools = ["Read", "Grep", "Glob"]\\nmodel = "sonnet"\\n\\n[copilot]')
+        agent.write_text(text, encoding="utf-8")
+        self.assertEqual(0, self.run_cli("install", "--runtime", "claude"))
+        skill = self.home / ".claude" / "skills" / "sample-skill"
+        self.assertTrue((skill / "SKILL.md").is_file())
+        self.assertFalse(skill.is_symlink())
+        rendered = (self.home / ".claude" / "agents" / "reviewer.md").read_text(encoding="utf-8")
+        self.assertTrue(rendered.startswith('---\\nname: "reviewer"'))
+        self.assertIn('tools:\\n  - "Read"\\n  - "Grep"\\n  - "Glob"', rendered)
+        self.assertIn('model: "sonnet"', rendered)
+        self.assertIn("Never modify code.", rendered)
+        self.assertEqual(0, self.run_cli("status", "--runtime", "claude"))
+
     def test_opencode_v2_permission_aliases_are_converted(self):
         rendered = globalskills.render_agent(self.source / "agents" / "reviewer.md", "opencode")
         output = rendered["files"]["reviewer.md"].decode()
