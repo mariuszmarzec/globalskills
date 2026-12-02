@@ -19,7 +19,7 @@ Do not stop at "branch pushed" — always ensure a PR exists and its description
 ## Prerequisites
 - `gh` CLI installed and authenticated (`gh auth status` shows logged in)
 - Repository is a GitHub repository (has an `origin` remote pointing to GitHub)
-- Feature branch follows `feature/<ISSUE_NUMBER>-<DESCRIPTION>` or `bugfix/<DESCRIPTION>` naming (per feature-branching-strategy)
+- Feature branch follows the naming rules in `feature-branching-strategy`, including `feature/<PROJECT>-<NUMBER>-<DESCRIPTION>` for Jira/Linear tasks, or `bugfix/<DESCRIPTION>` where appropriate
 
 ## Workflow
 PR description maintenance is part of every delivery push, not a one-time cleanup.
