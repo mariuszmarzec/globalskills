@@ -59,6 +59,29 @@ class OpenCodeAdapterTests(unittest.TestCase):
         self.assertEqual(result.command, ("opencode", "run", "--auto", self.prompt))
 
     @patch("adapters.subprocess.run")
+    def test_timeout_decodes_byte_output_without_masking_timeout(self, run: Mock) -> None:
+        run.side_effect = subprocess.TimeoutExpired(
+            cmd=["opencode", "run"],
+            timeout=12,
+            output=b"partial out\xff",
+            stderr=b"partial err\xff",
+        )
+        result = OpenCodeAdapter().run(
+            workspace=self.workspace,
+            prompt=self.prompt,
+            model=None,
+            timeout_seconds=12,
+        )
+        self.assertEqual(result.returncode, 124)
+        self.assertEqual(result.stdout, "partial out\ufffd")
+        self.assertEqual(
+            result.stderr,
+            "partial err\ufffd\nOpenCode timed out after 12s.",
+        )
+        self.assertIsInstance(result.stdout, str)
+        self.assertIsInstance(result.stderr, str)
+
+    @patch("adapters.subprocess.run")
     def test_timeout_returns_exit_code_124(self, run: Mock) -> None:
         run.side_effect = subprocess.TimeoutExpired(cmd=["opencode", "run"], timeout=12, output="partial out", stderr="partial err")
         result = OpenCodeAdapter().run(workspace=self.workspace, prompt=self.prompt, model=None, timeout_seconds=12)

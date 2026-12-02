@@ -17,6 +17,15 @@ class AgentRunResult:
     command: tuple[str, ...]
 
 
+def _output_to_text(value: str | bytes | None) -> str:
+    """Normalize subprocess output, including byte streams from timeouts."""
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return value
+
+
 class AgentAdapter(Protocol):
     name: str
 
@@ -79,7 +88,10 @@ class OpenCodeAdapter:
             return AgentRunResult(
                 returncode=124,
                 duration_seconds=time.monotonic() - started,
-                stdout=exc.stdout or "",
-                stderr=(exc.stderr or "") + f"\nOpenCode timed out after {timeout_seconds}s.",
+                stdout=_output_to_text(exc.stdout),
+                stderr=(
+                    _output_to_text(exc.stderr)
+                    + f"\nOpenCode timed out after {timeout_seconds}s."
+                ),
                 command=tuple(command),
             )
