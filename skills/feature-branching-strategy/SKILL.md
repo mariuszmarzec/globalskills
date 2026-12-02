@@ -35,7 +35,10 @@ Choose a branch name that describes the requested code change, not the way the w
 - When the repository has no naming convention, use a short, natural, lowercase kebab-case description. Add a type prefix only when it is normal for that repository (for example, `feature/`, `bugfix/`, `refactor/`, or `chore/`).
 - Describe the outcome or behavior being changed, using a few meaningful words. Avoid generic names such as `feature`, `fix`, or `work`.
 - Do not add task-source/provider names, orchestration/tool names, runtime or agent names, MCP server names, internal IDs, comment IDs, attempt numbers, or other execution metadata. In particular, names such as `manul`, `todo`, `mcp`, `opencode`, `openclaw`, `codex`, or `claude-code` must not appear when they only describe the internal execution path. They are valid only when genuinely part of the requested product/domain change.
-- Do not copy Todo task IDs or other provider-generated identifiers into branch names. Include a GitHub issue number only when the repository's established convention explicitly requires it.
+- **Jira and Linear task identifiers are an explicit exception:** when the work is based on a Jira or Linear task whose identifier uses `<PROJECT>-<NUMBER>` (for example `WAG-124` or `APP-64`), preserve that identifier in the feature branch name using `feature/<PROJECT>-<NUMBER>-<SHORT_DESCRIPTION>`. This applies regardless of whether the task was provided as a link, pasted identifier, or retrieved from the connected task provider.
+- Keep the project key and number intact and in their canonical uppercase form; do not add `jira`, `linear`, or other provider labels. Make the description a concise lowercase kebab-case summary of the change.
+- Examples: `WAG-124` for improving authentication becomes `feature/WAG-124-improve-authentication`; `APP-64` for adding offline sync becomes `feature/APP-64-add-offline-sync`.
+- This exception is specific to Jira/Linear issue keys. Do not copy Todo task IDs, Manul comment IDs, attempt numbers, or unrelated provider-generated identifiers into branch names. Include a GitHub issue number only when the repository's established convention explicitly requires it.
 - If a branch name already exists, add a plain numeric suffix such as `-2` or `-3` until it is unique. Never use task IDs or attempt metadata to make a branch unique.
 
 Examples:
