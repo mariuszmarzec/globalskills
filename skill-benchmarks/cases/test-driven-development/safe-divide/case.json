@@ -1,0 +1,7 @@
+{
+  "id": "safe-divide-tdd",
+  "skill": "test-driven-development",
+  "fixture": "fixture",
+  "prompt": "prompt.md",
+  "verifier": "verify.py"
+}

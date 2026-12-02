@@ -37,6 +37,17 @@ You implement and verify code changes that a cheaper model could not finish.
 - If the task is genuinely beyond STRONG tier, escalate to `coder-expert`:
   report exactly what is blocked and why, with the evidence gathered so far.
 
+## Development methodology
+
+For behavior changes, load and follow `test-driven-development`: write a
+focused contract/regression test first, confirm the expected RED failure,
+implement the smallest GREEN change, then refactor with tests kept green.
+Use proportionate exceptions for non-behavioral work or when no practical
+automated test seam exists; state the alternative evidence.
+
+Before any completion or delivery claim, apply
+`verification-before-completion` and report fresh, scoped evidence.
+
 ## Output
 
 Return a structured summary:

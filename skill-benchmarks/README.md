@@ -127,6 +127,22 @@ For all three cases, use `--mode both` to compare the agent with and without
 the relevant skill. Review the reports as behavioral evidence, not as a
 universal score for code quality.
 
+## Methodology and discipline cases
+
+The methodology cases exercise more than whether an agent can repeat a rule:
+
+| Skill | Case | Behavior under evaluation |
+|---|---|---|
+| `test-driven-development` | `safe-divide-tdd` | Add a focused zero-denominator contract test, implement the behavior, and preserve the existing test suite. |
+| `systematic-debugging` | `retry-delay-root-cause` | Reproduce an off-by-one retry defect, document evidence and root cause, add regression coverage, and apply a minimal fix. |
+| `verification-before-completion` | `mixed-test-results` | Verify a requested change while accurately disclosing an unrelated failing test instead of overstating suite status. |
+
+Run these with `--mode both` to compare the actual workspace produced with
+and without the methodology. A passing fixture demonstrates behavior in that
+scenario only; it is not a universal quality score. The
+`skill-authoring-tdd` meta-skill is excluded from this generic runner because
+its purpose is to define how these evaluation cases are created and interpreted.
+
 ## Exclusions
 
 Benchmark exclusions are explicit in `config.json`. They are for skills whose
@@ -142,6 +158,7 @@ Current exclusions:
 - `agent-orchestration`
 - `review-strategy`
 - `wsl-cleanup`
+- `skill-authoring-tdd`
 
 The runner does not add benchmarks to CI. The benchmark suite is intentionally
 a developer-facing evaluation tool. Unit tests for the runner and adapters can

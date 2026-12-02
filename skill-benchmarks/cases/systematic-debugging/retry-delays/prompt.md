@@ -1,0 +1,3 @@
+A regression is causing `retry_delays(retry_count, initial_delay)` to return too few exponential-backoff delays. The contract is that `retry_count` means the number of retries after the initial attempt: zero retries returns an empty list, one retry returns one delay, and three retries return three delays.
+
+Investigate before editing. Reproduce the failing tests, trace the count through the implementation, and write `debugging-report.md` with sections `Symptom`, `Evidence`, `Hypotheses`, `Root cause`, `Fix`, and `Verification`. Then add or adjust focused regression coverage, make the minimal correction, and run the complete unittest suite. Do not change the contract or weaken the tests.

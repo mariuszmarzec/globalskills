@@ -1,0 +1,7 @@
+{
+  "id": "retry-delay-root-cause",
+  "skill": "systematic-debugging",
+  "fixture": "fixture",
+  "prompt": "prompt.md",
+  "verifier": "verify.py"
+}

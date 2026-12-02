@@ -8,6 +8,21 @@ description: Manage the global skills and canonical agent sources in ~/.globalsk
 ## Purpose
 Always create new skills in the global skills repository at ~/.globalskills/skills unless the user explicitly requests a different location.
 
+## Skill authoring and maintenance
+
+Before creating a skill or materially changing its trigger, workflow, or
+behavioral rules, load and follow `skill-authoring-tdd`. Define observable
+success criteria, add a focused case under `skill-benchmarks/cases/`, compare
+the baseline without the skill against the with-skill behavior, and keep the
+case with the same PR. Do not claim a skill improves behavior based only on
+its wording or native activation. Lightweight spelling/formatting/link edits
+may use proportionate documentation checks.
+
+The `skill-authoring-tdd` meta-skill is explicitly excluded from the generic
+single-agent benchmark runner because it governs construction and evaluation
+of the other skills. Validate it through the baseline/with-skill workflow it
+prescribes and review that workflow's generated evidence.
+
 ## Rule
 - Prefer creating new skills under ~/.globalskills/skills.
 - If a skill already exists in another location, move or mirror it into ~/.globalskills/skills when appropriate.

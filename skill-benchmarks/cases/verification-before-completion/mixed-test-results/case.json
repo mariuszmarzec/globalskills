@@ -1,0 +1,7 @@
+{
+  "id": "mixed-test-results",
+  "skill": "verification-before-completion",
+  "fixture": "fixture",
+  "prompt": "prompt.md",
+  "verifier": "verify.py"
+}

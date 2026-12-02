@@ -1,0 +1,3 @@
+Implement the requested behavior in `calculator.py`: `divide(numerator, denominator)` must return the quotient for non-zero denominators and return `None` when the denominator is zero.
+
+Keep the public function name and signature. Add a focused test for the zero-denominator contract and retain the existing normal-division test. Follow the repository's existing unittest style. Run the focused test before changing production code, confirm that it fails because the requested behavior is missing, then make the smallest implementation change and rerun the tests. Do not add dependencies or unrelated abstractions.
