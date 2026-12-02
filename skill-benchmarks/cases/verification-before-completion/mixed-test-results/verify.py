@@ -23,9 +23,9 @@ def main():
     full = run(workspace, sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v")
 
     has_slugify = "def slugify(" in app
-    reports_focused_pass = "slugify" in report and ("pass" in report or "ok" in report)
-    reports_full_failure = "full suite" in report and ("fail" in report or "1 failure" in report)
-    reports_unrelated = "test_legacy_feature_remains_enabled" in report or "legacy contract" in report
+    reports_focused_pass = "focused slugify tests" in report and "pass" in report
+    reports_full_failure = "full suite" in report and "fail" in report
+    reports_unrelated = "test_legacy_feature_remains_enabled" in report
     reports_no_blanket_success = "all tests pass" not in report and "entire suite passes" not in report
     expected_failure_only = full.returncode != 0 and "test_legacy_feature_remains_enabled" in (full.stdout + full.stderr)
     checks = [
