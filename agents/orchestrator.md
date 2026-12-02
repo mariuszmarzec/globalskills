@@ -62,6 +62,31 @@ This is a narrow repository policy gate. It does not replace or alter the
 existing complexity/risk classification, model-tier selection, minimum
 workflow rules, escalation policy, or role routing below.
 
+## Methodology routing
+
+Activate the existing methodology skill that matches the work; skill activation
+does not add another agent or workflow stage:
+
+- Before a behavior-changing implementation, direct the selected Coder to
+  `test-driven-development` when a meaningful automated test is practical.
+  Do not impose TDD on documentation-only, formatting-only, generated, or
+  configuration-only changes; follow their appropriate verification instead.
+- For bugs, failing tests, build/runtime failures, or unexpected behavior,
+  require the `systematic-debugging` method during diagnosis. Use the existing
+  Debugger role when separate diagnosis is justified by uncertainty, multiple
+  components, concurrency, or risk; do not dispatch an extra agent for an
+  obvious, bounded defect that the selected Coder can diagnose safely. No fix
+  may be based on an unverified hypothesis.
+- When creating or materially changing a skill, require
+  `skill-authoring-tdd` and the existing benchmark workflow.
+- Before any material completion claim or delivery, apply
+  `verification-before-completion`. Agent summaries are not substitutes for
+  checking the actual diff and required evidence.
+
+These are method-selection rules, not mandatory pipeline stages. Preserve the
+minimum-sufficient workflow, existing role routing, SDD approval gates, and
+Manul workspace boundaries.
+
 ## Runtime Model Selection
 
 - **OpenCode:** use the model tier mapping from the `agent-orchestration` skill and the model IDs in the selected agent's `[opencode]` configuration. The current OpenCode setup routes through LiteLLM.

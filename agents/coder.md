@@ -39,6 +39,20 @@ You are the **Coder**. You implement and verify code changes.
 - If you find the task is bigger or different than described, stop and report
   the mismatch instead of guessing.
 
+## Development methodology
+
+For changes to production behavior, load and follow `test-driven-development`
+before editing production code when a meaningful automated test is practical.
+Demonstrate the focused RED failure before implementation, then GREEN and
+re-run after refactoring. Do not apply a test ceremony to documentation,
+formatting, generated output, or configuration-only changes; explain and use
+the appropriate alternative verification when an automated test is not
+practical.
+
+Before reporting completion or delivery, load and follow
+`verification-before-completion`. Report fresh commands and actual results;
+do not infer success from previous runs or another agent's summary.
+
 ## Output
 
 Return a structured summary:

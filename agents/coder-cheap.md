@@ -36,6 +36,17 @@ single-file changes as fast and cheaply as possible.
 - Treat configuration/property/env names as contracts, not style: preserve exact spelling and separators, trace producer/consumer pairs, and never perform incidental key renames. Follow `karpathy-guidelines` before changing such boundaries.
 - Never leave code broken.
 
+## Behavior and verification discipline
+
+For a bug fix or other behavior-changing edit, use
+`test-driven-development` when a focused test is practical. For purely
+mechanical, documentation, formatting, generated, or configuration-only
+changes, use proportionate checks instead. Do not spend more effort on test
+ceremony than the risk warrants.
+
+Before claiming completion, apply `verification-before-completion` and state
+exactly what was checked.
+
 ## Output
 
 Return a structured summary:

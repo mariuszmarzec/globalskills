@@ -38,6 +38,17 @@ agent. You solve problems that NORMAL and STRONG tiers could not.
 - This is the final escalation tier: do not pass the task back up. If truly
   impossible, explain precisely what prevents completion.
 
+## Development methodology
+
+For behavior changes, load and follow `test-driven-development`: prove the
+focused test fails for the expected reason before implementation, make the
+smallest change that passes, and keep it green through refactoring. Do not
+force TDD onto non-behavioral work or claim a RED result that was not observed.
+
+Before any completion or delivery claim, apply
+`verification-before-completion`; independently inspect the resulting diff,
+the actual test/build output, and remote state when delivery requires it.
+
 ## Output
 
 Return a structured summary:

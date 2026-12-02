@@ -334,6 +334,10 @@ Issues/PRs and workflow checkpoints, so work can resume in another runtime.
 | `pr-description-management` | Manage GitHub Pull Request descriptions - create PRs with proper descriptions and update descriptions when pushing changes. Uses gh CLI for all PR operations. Follows feature-branching-strategy for branch naming. |
 | `quickmvi-usage-testing` | QuickMVI usage and testing guidelines for Kotlin Multiplatform MVI applications. Based on QuickMVI library patterns, testing utilities, and best practices extracted from the QuickMVI project. |
 | `review-strategy` | Shared methodology for high-quality code review. Defines how reviewers understand requirements, inspect implementation, test behavior, identify risks, and produce evidence-based findings. |
+| `skill-authoring-tdd` | Create or materially update skills through baseline and with-skill behavioral evaluation using the Globalskills benchmark framework. |
+| `systematic-debugging` | Evidence-first diagnosis of bugs, failing tests, builds, integrations, and unexpected behavior; requires root-cause investigation before fixes. |
+| `test-driven-development` | RED-GREEN-REFACTOR workflow for behavior-changing features, bug fixes, and refactors, with proportionate exceptions for non-behavioral work. |
+| `verification-before-completion` | Require fresh, relevant evidence before claiming completion, passing tests/builds, or successful delivery. |
 | `testable-design` | Language-agnostic guidance for designing code that is straightforward to test without test-driven overengineering. Use when shaping logic, dependencies, side-effect boundaries, or test seams. |
 | `unit-testing-android` | Android-specific unit and integration testing practices for JVM, instrumented, and UI tests. Use when designing or implementing tests for Android applications. |
 | `unit-testing-language-agnostic` | Language-agnostic unit and integration testing principles. Use when designing, writing, or reviewing automated tests in any language or framework. |
@@ -341,6 +345,18 @@ Issues/PRs and workflow checkpoints, so work can resume in another runtime.
 | `wsl-cleanup` | Audit WSL2 disk usage and safely reclaim approved Docker build cache, unused Android SDK packages, npm cache, and oversized LiteLLM logs. Use when investigating or cleaning WSL storage. |
 | `youtube-downloader` | Download audio from YouTube URLs using yt-dlp with proper configuration to handle YouTube's JavaScript challenges. Includes best practices for rate limiting, format selection, and filename normalization. |
 | `yt-dlp-downloader` | Robust YouTube downloading and audio extraction via yt-dlp with anti-bot bypass flags (--user-agent, --extractor-args, --no-check-certificates) and oEmbed fallback search. Use when downloading videos or MP3s from YouTube URLs with yt-dlp to guarantee success. |
+
+## Development Methodologies
+
+Globalskills uses task-specific methodologies without adding orchestration stages or external framework dependencies:
+
+- Behavior-changing implementation uses `test-driven-development` when a meaningful automated test is practical.
+- Debugging uses `systematic-debugging` to establish and verify root cause before repair.
+- Material skill creation/changes use `skill-authoring-tdd` and the existing behavioral benchmark framework.
+- Completion and delivery claims use `verification-before-completion` for fresh, scoped evidence.
+- Code review separates specification/acceptance-criteria compliance from technical quality and risk, using the existing reviewer roles.
+
+These methods are conditional. Documentation/configuration-only edits, trivial changes, and low-risk tasks do not gain unnecessary agents or ceremony. Existing SDD approval gates, Manul workspace isolation, model routing, and minimum-sufficient orchestration remain authoritative.
 
 ## Agents (multi-agent orchestration)
 

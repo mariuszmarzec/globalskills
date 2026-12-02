@@ -105,6 +105,40 @@ Report it only when it:
 * unnecessarily complicates the solution,
 * or creates a significant maintainability problem.
 
+## Two independent review passes
+
+Every material review must evaluate two distinct questions. Keep the findings
+separate even when one Reviewer performs both passes:
+
+### Pass 1 — specification and acceptance compliance
+
+- Establish the authoritative request, approved specification (when SDD is
+  enabled), acceptance criteria, constraints, and explicit non-goals.
+- Map each material requirement to the implemented behavior and its test or
+  other verification evidence.
+- Identify missing, partial, contradictory, or out-of-scope behavior.
+- In SDD repositories, verify the approved specification commit and stable
+  requirement IDs. Do not let a technically elegant implementation override
+  the approved product contract.
+
+### Pass 2 — technical quality and risk
+
+- Inspect the implementation in context for correctness, failure modes, edge
+  cases, security, concurrency, data integrity, performance, maintainability,
+  and test quality as relevant to the change.
+- Check that the solution is proportionate and does not add avoidable
+  complexity or unrelated behavior.
+
+A review passes only when both passes are satisfactory. Report findings under
+`Specification compliance` and `Technical quality` (or explicitly state
+that a pass found no issues). A failure in either pass is not cancelled by a
+pass in the other.
+
+This is a review rubric, not a requirement to dispatch two reviewers. Use the
+existing Reviewer/Reviewer-Expert/Reviewer-Adversarial selection policy and
+minimum-sufficient workflow. For trivial changes, both questions can be
+answered briefly by the same reviewer.
+
 ## Review Process
 
 After requirements analysis, perform the review in this order:
