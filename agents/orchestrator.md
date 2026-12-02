@@ -72,9 +72,11 @@ does not add another agent or workflow stage:
   Do not impose TDD on documentation-only, formatting-only, generated, or
   configuration-only changes; follow their appropriate verification instead.
 - For bugs, failing tests, build/runtime failures, or unexpected behavior,
-  route diagnosis through the existing Debugger role and require
-  `systematic-debugging` before repair. The Debugger may implement a fix only
-  after the root cause is supported by evidence.
+  require the `systematic-debugging` method during diagnosis. Use the existing
+  Debugger role when separate diagnosis is justified by uncertainty, multiple
+  components, concurrency, or risk; do not dispatch an extra agent for an
+  obvious, bounded defect that the selected Coder can diagnose safely. No fix
+  may be based on an unverified hypothesis.
 - When creating or materially changing a skill, require
   `skill-authoring-tdd` and the existing benchmark workflow.
 - Before any material completion claim or delivery, apply
