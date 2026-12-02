@@ -92,13 +92,65 @@ disable_model_invocation = false
         self.assertIn("Never modify code.", copilot)
         data = self.manifest()
         self.assertIn("sample-skill", data["shared"]["skills"])
-        for runtime in ("opencode", "copilot", "manul"):
+        for runtime in ("opencode", "copilot", "manul", "claude"):
             self.assertIn("reviewer", data["runtimes"][runtime]["agents"])
 
     def test_install_is_idempotent_and_status_is_clean(self):
         self.assertEqual(0, self.run_cli("install"))
         self.assertEqual(0, self.run_cli("install"))
         self.assertEqual(0, self.run_cli("status"))
+
+    def test_claude_code_installs_native_skills_and_agents(self):
+        agent = self.source / "agents" / "reviewer.md"
+        text = agent.read_text(encoding="utf-8")
+        text = text.replace('[copilot]', '[claude]\ntools = ["Read", "Grep", "Glob"]\nmodel = "sonnet"\n\n[copilot]')
+        agent.write_text(text, encoding="utf-8")
+        self.assertEqual(0, self.run_cli("install", "--runtime", "claude"))
+        skill = self.home / ".claude" / "skills" / "sample-skill"
+        self.assertTrue((skill / "SKILL.md").is_file())
+        self.assertFalse(skill.is_symlink())
+        rendered = (self.home / ".claude" / "agents" / "reviewer.md").read_text(encoding="utf-8")
+        self.assertTrue(rendered.startswith('---\nname: "reviewer"'))
+        self.assertIn('tools:\n  - "Read"\n  - "Grep"\n  - "Glob"', rendered)
+        self.assertIn('model: "sonnet"', rendered)
+        self.assertIn("Never modify code.", rendered)
+        self.assertEqual(0, self.run_cli("status", "--runtime", "claude"))
+
+    def test_claude_model_defaults_follow_globalskills_tiers(self):
+        path = self.source / "agents" / "reviewer.md"
+        expected = {
+            "cheap": ('model: "haiku"', None),
+            "normal": ('model: "sonnet"', None),
+            "strong": ('model: "opus"', None),
+            "expert": ('model: "opus"', 'effort: "high"'),
+        }
+        for tier, (model, effort) in expected.items():
+            with self.subTest(tier=tier):
+                self.write_agent()
+                content = path.read_text(encoding="utf-8").replace(
+                    'model_tier = "strong"', f'model_tier = "{tier}"'
+                )
+                path.write_text(content, encoding="utf-8")
+                rendered = globalskills.render_agent(path, "claude")
+                output = rendered["files"]["reviewer.md"].decode("utf-8")
+                self.assertIn(model, output)
+                if effort:
+                    self.assertIn(effort, output)
+                else:
+                    self.assertNotIn("effort:", output)
+
+    def test_claude_explicit_model_overrides_tier_default(self):
+        path = self.source / "agents" / "reviewer.md"
+        self.write_agent()
+        content = path.read_text(encoding="utf-8").replace(
+            '[copilot]', '[claude]\nmodel = "haiku"\neffort = "low"\n\n[copilot]'
+        )
+        path.write_text(content, encoding="utf-8")
+        rendered = globalskills.render_agent(path, "claude")
+        output = rendered["files"]["reviewer.md"].decode("utf-8")
+        self.assertIn('model: "haiku"', output)
+        self.assertIn('effort: "low"', output)
+        self.assertNotIn('effort: "high"', output)
 
     def test_opencode_v2_permission_aliases_are_converted(self):
         rendered = globalskills.render_agent(self.source / "agents" / "reviewer.md", "opencode")

@@ -3,7 +3,7 @@
 Shared Agent Skills and canonical multi-runtime agent definitions.
 Each skill lives in its own folder with a `SKILL.md` definition file. Each agent
 has one canonical `agents/<name>.md` source; the installer generates native
-OpenCode and GitHub Copilot agent files from that source.
+OpenCode, GitHub Copilot, and Claude Code agent files from that source.
 
 ## Quick Install
 
@@ -12,14 +12,16 @@ wget -qO /tmp/install-globalskills.sh https://raw.githubusercontent.com/mariuszm
 ```
 
 This clones/updates `~/.globalskills`, installs native skills and generates
-agents for OpenCode, GitHub Copilot, and Manul, then prepares the standalone Manul
+agents for OpenCode, GitHub Copilot, Claude Code, and Manul, then prepares the standalone Manul
 source at `~/.manul-repo` and runtime under `~/.manul`.
 
 Native install destinations:
 
-- `~/.agents/skills` — one shared skills copy discovered by OpenCode, GitHub Copilot in VS Code, and Manul.
+- `~/.agents/skills` — shared skills copy discovered by OpenCode, GitHub Copilot in VS Code, and Manul.
 - `~/.config/opencode/agents` — generated OpenCode agent files.
 - `~/.copilot/agents` — generated GitHub Copilot agent files.
+- `~/.claude/skills` — complete native Claude Code skill directories.
+- `~/.claude/agents` — generated Claude Code subagent files.
 - `~/.agents/agents` — generated YAML-frontmatter role files consumed by Manul's OpenClaw, Codex, and Claude Code adapters.
 - `~/.local/bin/globalskills` — CLI entry point (single-file symlink).
 - `~/.aicode/aicode` — maintained launcher (single-file symlink; existing launchers are backed up).
@@ -27,7 +29,9 @@ Native install destinations:
 
 Skills are copied as complete directories, including scripts and references.
 Agents are generated from one canonical source file into each runtime's native
-Markdown format. Manul receives YAML-frontmatter role files at `~/.agents/agents`,
+Markdown format. Claude Code receives its own skill copies and subagents under
+`~/.claude`; optional `[claude]` TOML tables in canonical agent files configure
+Claude-specific fields such as `tools`, `model`, `permissionMode`, and `maxTurns`. Manul receives YAML-frontmatter role files at `~/.agents/agents`,
 which its adapters strip before using the shared prompt body. Installed resources are tracked in
 `~/.local/state/globalskills/manifest.json` (or
 `$XDG_STATE_HOME/globalskills/manifest.json`).
@@ -45,6 +49,21 @@ Do not create a separate `.zshenv`, `.bashrc`, or Manul PATH configuration.
 The existing `~/.zshrc` is the source of truth for the operator's exported
 PATH, provider settings and tool locations. Manul's direct/unattended runtime
 loads that same file through its Zsh bootstrap.
+
+
+### Claude Code agent metadata
+
+Claude Code agents are generated from the same `agents/<name>.md` source as the other runtimes. Add an optional TOML table to configure Claude-native frontmatter; supported fields include `tools`, `disallowedTools`, `model`, `permissionMode`, `maxTurns`, `skills`, `mcpServers`, `hooks`, `memory`, `background`, `isolation`, `effort`, and `color`.
+
+```toml
+[claude]
+tools = ["Read", "Grep", "Glob"]
+model = "sonnet"
+permissionMode = "default"
+maxTurns = 20
+```
+
+When `[claude]` is omitted, the installer still generates a native Claude Code subagent with its canonical name, description, and shared prompt body. Claude skills are copied to `~/.claude/skills` (not symlinked), and `globalskills status` checks both Claude skills and agents.
 
 ## Updating
 
@@ -80,7 +99,7 @@ are installed through Homebrew. Install the required packages once:
 
 The Manul installer also requires the GitHub CLI (gh), jq, SQLite (sqlite3),
 and Python 3. Install at least one supported agent runtime (OpenClaw, OpenCode,
-Codex, or Claude Code) separately.
+Codex, Claude Code, or GitHub Copilot) separately.
 
 ```bash
 brew install bash coreutils util-linux gh jq sqlite python zsh
@@ -325,7 +344,7 @@ Issues/PRs and workflow checkpoints, so work can resume in another runtime.
 
 ## Agents (multi-agent orchestration)
 
-Canonical agent definitions live in `agents/<name>.md`. Each file contains one shared prompt body, Globalskills metadata, and separate `[opencode]` / `[copilot]` configuration tables. The installer generates native OpenCode V2, Copilot custom-agent, and Manul YAML-frontmatter files; Manul adapters strip the YAML frontmatter and prepend the same prompt body. Never edit generated files directly. OpenCode agents use the V2 frontmatter schema, including ordered `permissions` rules; deprecated V1 `permission` and per-agent `temperature` fields are not emitted. The Model column below lists OpenCode selectors: the current catalog key is `freeLLMAPI` (selector `litellm/freeLLMAPI`, upstream `modelID: "free-cloud"`). OpenClaw uses its own selector `litellm/free-cloud`; Manul does not set or override a model. Copilot agents inherit the model selected in VS Code unless a Copilot-specific model is explicitly configured. Roles define WHAT to do; model tiers and runtime adapters define HOW to execute them.
+Canonical agent definitions live in `agents/<name>.md`. Each file contains one shared prompt body, Globalskills metadata, and optional runtime-specific `[opencode]`, `[copilot]`, and `[claude]` configuration tables. The installer generates native OpenCode V2, Copilot custom-agent, Claude Code subagent, and Manul YAML-frontmatter files; Manul adapters strip the YAML frontmatter and prepend the same prompt body. Never edit generated files directly. OpenCode agents use the V2 frontmatter schema, including ordered `permissions` rules; deprecated V1 `permission` and per-agent `temperature` fields are not emitted. The Model column below lists OpenCode selectors: the current catalog key is `freeLLMAPI` (selector `litellm/freeLLMAPI`, upstream `modelID: "free-cloud"`). OpenClaw uses its own selector `litellm/free-cloud`; Manul does not set or override a model. Copilot agents inherit the model selected in VS Code unless a Copilot-specific model is explicitly configured. Roles define WHAT to do; model tiers and runtime adapters define HOW to execute them.
 
 | Agent | Mode | Default tier | OpenCode selector | Read-only |
 |-------|------|-------------|-------|-----------|
@@ -350,6 +369,26 @@ Canonical agent definitions live in `agents/<name>.md`. Each file contains one s
 
 Set `default_agent: "orchestrator"` in `~/.config/opencode/opencode.json` to
 route every new session through the orchestrator.
+
+### Model routing by runtime
+
+Model routing is deliberately independent per runtime:
+
+- OpenCode keeps using its configured `litellm/freeLLMAPI` selector.
+- Claude Code uses native subscription model aliases; it never receives the OpenCode LiteLLM selector or requires an Anthropic API key when signed in through the Claude subscription.
+
+NaN
+
+| Globalskills tier | Claude Code model | Effort |
+|---|---|---|
+| `cheap` | `haiku` | Model default |
+| `normal` | `sonnet` | Model default |
+| `strong` | `opus` | Model default |
+| `expert` | `opus` | `high` |
+
+NaN
+
+NaN
 
 ## Manul 🐈
 
