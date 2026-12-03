@@ -39,6 +39,43 @@ Determine the correct base branch before creating or editing the PR:
 2. If there is a `develop` branch and the feature branch was based on it, use `develop`.
 3. Otherwise, use the repository default branch.
 
+## Related Jira / Linear tasks (mandatory when applicable)
+
+When the work being delivered originated from, is linked to, or is tracked by a Jira or Linear task, include a clickable link to that task in the PR description. Do not leave the task reference only in the PR title, branch name, commit message, or plain text.
+
+### 1. Detect whether the work is linked to a task
+
+Before composing or refreshing the PR body, inspect the available task context:
+
+- The user's request, delegated task description, or orchestration/task metadata.
+- The current branch name, especially identifiers such as `APP-64` or `WAG-124`.
+- Commit messages and existing PR body.
+- Explicit Jira/Linear URLs or tracker metadata supplied by the repository or task system.
+
+Treat a task as linked only when there is concrete evidence of the relationship. Do not infer a task from an unrelated identifier or invent a tracker issue.
+
+### 2. Resolve a real clickable URL
+
+- Prefer the exact Jira or Linear URL supplied in task context or metadata.
+- If only a task key is available, resolve the canonical URL using the configured tracker/workspace URL or the connected Jira/Linear integration.
+- A Jira URL normally has the form `https://<workspace>.atlassian.net/browse/<PROJECT-123>`.
+- A Linear URL normally has the form `https://linear.app/<workspace>/issue/<IDENTIFIER>/<slug>`; use the actual URL returned by Linear when available.
+- Never guess a workspace, hostname, slug, or URL. If the task key is known but a valid URL cannot be resolved, keep the key visible and report that the link could not be resolved rather than publishing a fabricated link.
+
+### 3. Include the link in the PR body
+
+Add a dedicated Related Tasks section whenever at least one Jira or Linear task is linked. Use descriptive Markdown links, for example:
+
+```markdown
+## Related Tasks
+- [WAG-124 — Improve checkout validation](https://linear.app/acme/issue/WAG-124/improve-checkout-validation)
+- [APP-64 — Fix account settings](https://example.atlassian.net/browse/APP-64)
+```
+
+Include every task directly related to the work, deduplicate repeated references, and preserve the links whenever refreshing the cumulative PR description after later pushes. Keep GitHub issue-closing references (such as `Closes #123`) in the Related Issues section; do not replace them with Jira/Linear references.
+
+If no Jira or Linear task is associated with the work, omit Related Tasks entirely. Do not add an empty section or fabricate a task link.
+
 ### 1. Create PR with Description (First Push)
 After pushing a new feature branch for the first time, immediately create a PR.
 
