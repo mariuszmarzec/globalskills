@@ -223,99 +223,11 @@ aicode_opencode_no_running_ptys() {
     return 0
 }
 
+# Deprecated compatibility entry point. Older installed aicode launchers may still
+# call this function. Caracal is optional: never probe MCP, enumerate sessions
+# or PTYs, restart the shared service, or wait for connectivity during startup.
+# Keep this function as a successful no-op until all installed launchers update.
 aicode_opencode_caracal_service_ready() {
-    local source_dir="$1"
-    local opencode_cli="$2"
-    local registration existing_pid active_json
-    local active_count pty_check_rc probe_wait restart_timeout
-
-    if [ ! -r "$source_dir/opencode-mcp-readiness.sh" ] || [ ! -r "$source_dir/run-with-timeout.py" ]; then
-        echo "ERROR: OpenCode readiness helpers are missing; cannot verify Caracal safely." >&2
-        return 1
-    fi
-    # shellcheck source=aicode/opencode-mcp-readiness.sh
-    . "$source_dir/opencode-mcp-readiness.sh"
-
-    registration="$(aicode_opencode_service_registration_file)"
-    existing_pid="$(aicode_opencode_registered_service_pid 2>/dev/null || true)"
-
-    if [ -z "$existing_pid" ]; then
-        # No pre-existing shared service: the first CLI request will create it
-        # from this aicode process, which already loaded ~/.caracal/env.sh.
-        OPENCODE_MCP_WAIT_TIMEOUT="${AICODE_OPENCODE_NEW_SERVICE_WAIT_SECONDS:-60}" \
-            opencode_wait_for_mcp_connected "$source_dir" "$opencode_cli" "caracal-rag"
-        return $?
-    fi
-
-    probe_wait="${AICODE_OPENCODE_EXISTING_SERVICE_WAIT_SECONDS:-8}"
-    if ! [[ "$probe_wait" =~ ^[0-9]{1,2}$ ]] || [ "$probe_wait" -lt 1 ] || [ "$probe_wait" -gt 30 ]; then
-        probe_wait=8
-    fi
-    # First give the existing service a brief opportunity to complete a
-    # delayed MCP initialize. Do not restart merely because Caracal is still
-    # warming up.
-    if OPENCODE_MCP_WAIT_TIMEOUT="$probe_wait" OPENCODE_MCP_PROBE_TIMEOUT=3 OPENCODE_MCP_RETRY_INTERVAL=1 \
-        opencode_wait_for_mcp_connected "$source_dir" "$opencode_cli" "caracal-rag" 2>/dev/null; then
-        return 0
-    fi
-    if printf '%s' "${OPENCODE_MCP_LAST_OUTPUT:-}" | grep -Eiq 'invalid MCP URL|invalid URL for'; then
-        echo "ERROR: OpenCode rejected the configured Caracal MCP URL; not restarting the shared service." >&2
-        return 1
-    fi
-
-    # Agent activity is global to the service. Check it before inspecting
-    # location-scoped PTYs; never restart underneath a running agent session.
-    active_json="$(aicode_opencode_api_get "$source_dir" "$opencode_cli" "/api/session/active" 8 2>/dev/null)" || {
-        echo "ERROR: cannot inspect active OpenCode sessions; refusing to restart the shared service." >&2
-        return 1
-    }
-    if ! jq -e '.data | type == "object"' >/dev/null 2>&1 <<<"$active_json"; then
-        echo "ERROR: OpenCode returned an invalid active-session response; refusing to restart the shared service." >&2
-        return 1
-    fi
-    active_count="$(jq -r '.data | length' <<<"$active_json")" || return 1
-    if [ "$active_count" -gt 0 ]; then
-        echo "ERROR: OpenCode has $active_count active agent session(s); refusing to restart the shared service." >&2
-        echo "Finish those sessions, then rerun aicode to refresh Caracal's environment." >&2
-        return 1
-    fi
-
-    # A restart is only allowed after proving the shared server is idle.
-    # Enumerate every saved project and registered worktree because PTYs are
-    # location-scoped and service restart tears down all server-owned PTYs.
-    if aicode_opencode_no_running_ptys "$source_dir" "$opencode_cli"; then
-        :
-    else
-        pty_check_rc=$?
-        if [ "$pty_check_rc" -eq 1 ]; then
-            return 1
-        fi
-        echo "ERROR: cannot prove the shared OpenCode service has no running terminals; refusing restart." >&2
-        return 1
-    fi
-
-    if aicode_opencode_has_established_clients; then
-        echo "ERROR: OpenCode has connected clients; refusing to restart the shared service." >&2
-        echo "Close OpenCode TUI/browser clients, then rerun aicode to refresh Caracal's environment." >&2
-        return 1
-    else
-        local socket_check_rc=$?
-        if [ "$socket_check_rc" -ne 1 ]; then
-            echo "ERROR: cannot determine whether OpenCode clients are connected; refusing to restart the shared service." >&2
-            return 1
-        fi
-    fi
-
-    echo "Caracal is disconnected in the idle shared OpenCode service; refreshing it once from aicode's current environment." >&2
-    restart_timeout="${AICODE_OPENCODE_SERVICE_RESTART_TIMEOUT_SECONDS:-30}"
-    if ! [[ "$restart_timeout" =~ ^[0-9]{1,2}$ ]] || [ "$restart_timeout" -lt 5 ] || [ "$restart_timeout" -gt 60 ]; then
-        restart_timeout=30
-    fi
-    if ! python3 "$source_dir/run-with-timeout.py" "$restart_timeout" "$opencode_cli" service restart >/dev/null; then
-        echo "ERROR: OpenCode shared service restart failed; see the OpenCode service diagnostics." >&2
-        return 1
-    fi
-
-    OPENCODE_MCP_WAIT_TIMEOUT="${AICODE_OPENCODE_NEW_SERVICE_WAIT_SECONDS:-60}" \
-        opencode_wait_for_mcp_connected "$source_dir" "$opencode_cli" "caracal-rag"
+    echo "Caracal connectivity is optional; skipping shared OpenCode refresh." >&2
+    return 0
 }
