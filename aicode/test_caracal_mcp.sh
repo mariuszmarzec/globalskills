@@ -46,8 +46,8 @@ if grep -Fq 'OLLAMA_BASE_URL' "$AICODE" && grep -Fq 'ollama_http_ready' "$AICODE
     fail "Ollama must become ready before LiteLLM startup"
 fi
 
-# The Caracal daemon launch itself is asynchronous, but aicode must not
-# continue until the shared OpenCode runtime reports a real MCP connection.
+# Caracal is optional end-to-end: aicode must not probe, restart, or wait
+# for shared OpenCode MCP connectivity before launching Manul/OpenCode.
 if grep -Fq '"$CARACAL_CLI" check' "$AICODE" ||
    grep -Fq 'CARACAL_CHECK_ATTEMPTS' "$AICODE" ||
    grep -Fq 'Caracal embedding healthcheck not ready' "$AICODE"; then
@@ -58,7 +58,10 @@ if grep -Fq 'opencode_wait_for_mcp_connected' "$AICODE"; then
 fi
 contains "$AICODE" 'echo "Starting Caracal MCP at $mcp_url (non-blocking)..."' "aicode launches the Caracal daemon asynchronously"
 contains "$AICODE" 'continuing without readiness wait' "Caracal daemon startup does not block on embedding warmup"
-contains "$AICODE" 'aicode_opencode_caracal_service_ready' "aicode verifies Caracal through the shared OpenCode runtime"
+if grep -Fq 'aicode_opencode_caracal_service_ready' "$AICODE"; then
+  fail "aicode startup must not synchronously probe or restart the shared OpenCode service"
+fi
+contains "$AICODE" 'Skipping optional Caracal MCP connectivity probe; launching without waiting.' "aicode explicitly skips the optional Caracal connectivity probe"
 contains "$AICODE" 'if ! verify_opencode_caracal_config; then' "aicode treats shared Caracal readiness as advisory"
 contains "$AICODE" 'continuing startup without Caracal tools.' "aicode continues launching Manul/OpenCode when Caracal is unavailable"
 if grep -Fq 'exit 1' <(sed -n '/if ! verify_opencode_caracal_config; then/,/^fi/p' "$AICODE"); then
@@ -68,7 +71,7 @@ caracal_fn="$(sed -n '/^ensure_caracal_mcp() {/,/^ensure_todo_mcp_bridge()/p' "$
 if printf '%s\n' "$caracal_fn" | grep -Eq 'sleep[[:space:]]|CARACAL_CHECK_ATTEMPTS|"$CARACAL_CLI"[[:space:]]+check'; then
   fail "Caracal daemon lifecycle must not contain embedding readiness waits or a healthcheck loop"
 fi
-ok "Caracal daemon and shared MCP readiness are optional for agent startup"
+ok "Caracal daemon and MCP connectivity never gate agent startup"
 
 # Caracal is always a local service owned by aicode. A stale/inherited URL
 # must never switch startup into an external-endpoint mode or skip Chroma.
@@ -106,7 +109,7 @@ acp_jsonc_line="$(grep -nF 'elif [ -r "$config_root/opencode.jsonc" ]; then' "$A
 [ -n "$acp_json_line" ] && [ -n "$acp_jsonc_line" ] && [ "$acp_json_line" -lt "$acp_jsonc_line" ] ||
   fail "ACP wrapper must prefer opencode.json when both global config formats exist"
 ok "aicode and ACP prefer opencode.json and retain JSONC as a fallback"
-contains "$AICODE" 'operator config left unchanged' "aicode documents read-only OpenCode MCP verification"
+contains "$AICODE" 'operator-owned OpenCode config is left untouched' "aicode preserves the operator-owned OpenCode config without probing MCP"
 if grep -Fq 'jq -s -f "$jq_program"' "$AICODE" ||
    grep -Fq 'mv -- "$tmp" "$OPENCODE_CONFIG"' "$AICODE" ||
    grep -Fq 'cp -p -- "$OPENCODE_CONFIG"' "$AICODE"; then
