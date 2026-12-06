@@ -299,8 +299,8 @@ class TodoMcpBridgeTests(unittest.TestCase):
         self.assertNotIn("18765", source)
         self.assertNotIn("observed_client_ip", source)
         self.assertLess(
-            source.index("Starting the WSL-side Todo MCP reverse relay"),
-            source.index("opens outbound channels to WSL"),
+            source.index("--reverse-listen-host"),
+            source.index("-Action Ensure -RelayAddress"),
         )
 
 
