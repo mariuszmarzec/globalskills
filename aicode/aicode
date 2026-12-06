@@ -301,14 +301,10 @@ ensure_todo_mcp_bridge() {
     export TODO_LOCAL_MCP_AVAILABLE=0 TODO_LOCAL_MCP_CONNECTED=0
     unset TODO_LOCAL_MCP_URL
 
-    todo_mcp_unavailable() {
-        echo "Todo MCP unavailable; continuing without Todo tools." >&2
-    }
-
     if ! command -v python3 >/dev/null 2>&1 ||
        ! declare -F todo_local_mcp_is_wsl >/dev/null 2>&1 ||
        ! declare -F todo_local_mcp_probe_status >/dev/null 2>&1; then
-        todo_mcp_unavailable
+        echo "Todo MCP unavailable; continuing without Todo tools." >&2
         return 0
     fi
 
@@ -324,30 +320,30 @@ ensure_todo_mcp_bridge() {
 
     # Native hosts use Todo Desktop's loopback listener directly.
     if ! todo_local_mcp_is_wsl; then
-        todo_mcp_unavailable
+        echo "Todo MCP unavailable; continuing without Todo tools." >&2
         return 0
     fi
 
     if ! command -v powershell.exe >/dev/null 2>&1 || ! command -v wslpath >/dev/null 2>&1 ||
        ! command -v ip >/dev/null 2>&1; then
-        todo_mcp_unavailable
+        echo "Todo MCP unavailable; continuing without Todo tools." >&2
         return 0
     fi
 
     local windows_host_ip wsl_client_ip windows_script
     windows_host_ip="$(ip -4 route show default 2>/dev/null | awk '$1 == "default" { for (i = 1; i <= NF; i++) if ($i == "via") { print $(i + 1); exit } }')"
     if ! [[ "$windows_host_ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
-        todo_mcp_unavailable
+        echo "Todo MCP unavailable; continuing without Todo tools." >&2
         return 0
     fi
     wsl_client_ip="$(ip -4 route get "$windows_host_ip" 2>/dev/null | awk '{ for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit } }')"
     if ! [[ "$wsl_client_ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
-        todo_mcp_unavailable
+        echo "Todo MCP unavailable; continuing without Todo tools." >&2
         return 0
     fi
     windows_script="$(wslpath -w "$AICODE_SOURCE_DIR/todo-mcp-bridge.ps1" 2>/dev/null || true)"
     if [ -z "$windows_script" ]; then
-        todo_mcp_unavailable
+        echo "Todo MCP unavailable; continuing without Todo tools." >&2
         return 0
     fi
     if ! python3 "$AICODE_SOURCE_DIR/todo-mcp-local-proxy.py" \
@@ -357,12 +353,12 @@ ensure_todo_mcp_bridge() {
         --channel-count 8 \
         --listen-port 8766 \
         --state-dir "$HOME/.cache/globalskills/todo-mcp-bridge"; then
-        todo_mcp_unavailable
+        echo "Todo MCP unavailable; continuing without Todo tools." >&2
         return 0
     fi
     if ! powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$windows_script" \
         -Action Ensure -RelayAddress "$wsl_client_ip" -RelayPort 18766 -ChannelCount 8; then
-        todo_mcp_unavailable
+        echo "Todo MCP unavailable; continuing without Todo tools." >&2
         return 0
     fi
 
@@ -374,7 +370,7 @@ ensure_todo_mcp_bridge() {
         export TODO_LOCAL_MCP_AVAILABLE=1 TODO_LOCAL_MCP_CONNECTED=1
         echo "Todo MCP connected."
     else
-        todo_mcp_unavailable
+        echo "Todo MCP unavailable; continuing without Todo tools." >&2
     fi
     return 0
 }
