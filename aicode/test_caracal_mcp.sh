@@ -59,15 +59,16 @@ fi
 contains "$AICODE" 'echo "Starting Caracal MCP at $mcp_url (non-blocking)..."' "aicode launches the Caracal daemon asynchronously"
 contains "$AICODE" 'continuing without readiness wait' "Caracal daemon startup does not block on embedding warmup"
 contains "$AICODE" 'aicode_opencode_caracal_service_ready' "aicode verifies Caracal through the shared OpenCode runtime"
-contains "$AICODE" 'if ! verify_opencode_caracal_config; then' "aicode fails startup when shared Caracal readiness cannot be established"
-if grep -Fq 'continuing startup without waiting' "$AICODE"; then
-  fail "aicode must not continue when the required Caracal MCP is disconnected"
+contains "$AICODE" 'if ! verify_opencode_caracal_config; then' "aicode treats shared Caracal readiness as advisory"
+contains "$AICODE" 'continuing startup without Caracal tools.' "aicode continues launching Manul/OpenCode when Caracal is unavailable"
+if grep -Fq 'exit 1' <(sed -n '/if ! verify_opencode_caracal_config; then/,/^fi/p' "$AICODE"); then
+  fail "Caracal readiness failure must not exit aicode"
 fi
 caracal_fn="$(sed -n '/^ensure_caracal_mcp() {/,/^ensure_todo_mcp_bridge()/p' "$AICODE")"
 if printf '%s\n' "$caracal_fn" | grep -Eq 'sleep[[:space:]]|CARACAL_CHECK_ATTEMPTS|"$CARACAL_CLI"[[:space:]]+check'; then
   fail "Caracal daemon lifecycle must not contain embedding readiness waits or a healthcheck loop"
 fi
-ok "Caracal daemon starts asynchronously; aicode gates startup on shared MCP readiness"
+ok "Caracal daemon and shared MCP readiness are optional for agent startup"
 
 # Caracal is always a local service owned by aicode. A stale/inherited URL
 # must never switch startup into an external-endpoint mode or skip Chroma.

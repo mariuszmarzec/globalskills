@@ -185,13 +185,17 @@ class TodoMcpBridgeTests(unittest.TestCase):
                 return "".join(lines[start:end + 1])
         raise AssertionError(f"Could not find end of Bash function: {name}")
 
-    def test_aicode_retries_transient_bridge_probe_failures(self):
+    def test_aicode_probes_optional_todo_bridge_once_without_retry_noise(self):
         source = AICODE.read_text(encoding="utf-8")
         probe_function = self.extract_bash_function(
             source, "todo_mcp_bridge_probe_until_ready"
         )
         self.assertIn('todo_mcp_bridge_probe_status "$url" "$timeout_seconds"', probe_function)
-        self.assertIn('todo_mcp_bridge_probe_until_ready "http://127.0.0.1:8766/mcp" 8 3 1', source)
+        self.assertIn('todo_mcp_bridge_probe_until_ready "http://127.0.0.1:8766/mcp" 8', source)
+        self.assertIn("One bounded handshake is enough", probe_function)
+        self.assertNotIn("retrying in", probe_function)
+        self.assertNotIn('tail -n 12 "$HOME/.cache/globalskills/todo-mcp-bridge/bridge.log"', source)
+        self.assertIn('Todo MCP unavailable; continuing without Todo tools.', source)
         self.assertIn('--timeout "$timeout_seconds"', source)
 
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -204,12 +208,12 @@ class TodoMcpBridgeTests(unittest.TestCase):
                 "  count=\"$(cat \"$counter\")\"",
                 "  count=$((count + 1))",
                 "  printf '%s' \"$count\" > \"$counter\"",
-                "  if [ \"$count\" -lt 3 ]; then printf '000'; else printf '200'; fi",
+                "  printf '200'",
                 "}",
                 "sleep() { :; }",
-                "status=\"$(todo_mcp_bridge_probe_until_ready http://127.0.0.1:8766/mcp 8 3 1)\"",
+                "status=\"$(todo_mcp_bridge_probe_until_ready http://127.0.0.1:8766/mcp 8)\"",
                 "[ \"$status\" = 200 ]",
-                "[ \"$(cat \"$counter\")\" = 3 ]",
+                "[ \"$(cat \"$counter\")\" = 1 ]",
             ])
             subprocess.run(["bash", "-c", script], check=True, capture_output=True, text=True)
 
@@ -269,7 +273,8 @@ class TodoMcpBridgeTests(unittest.TestCase):
         # The launcher treats a missing Windows Todo listener as optional and
         # handles bridge startup failures without aborting Caracal/OpenCode.
         self.assertIn("if ! powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File", AICODE.read_text(encoding="utf-8"))
-        self.assertIn("Todo MCP reverse bridge could not connect", AICODE.read_text(encoding="utf-8"))
+        self.assertIn("Todo MCP unavailable; continuing without Todo tools.", AICODE.read_text(encoding="utf-8"))
+        self.assertNotIn("bridge.log", AICODE.read_text(encoding="utf-8"))
         self.assertNotIn("Task.WhenAny(requestPump, responsePump)", source)
         self.assertNotIn("TcpListener", source)
         self.assertNotIn("New-NetFirewallRule", source)
@@ -294,8 +299,8 @@ class TodoMcpBridgeTests(unittest.TestCase):
         self.assertNotIn("18765", source)
         self.assertNotIn("observed_client_ip", source)
         self.assertLess(
-            source.index("Starting the WSL-side Todo MCP reverse relay"),
-            source.index("opens outbound channels to WSL"),
+            source.index("--reverse-listen-host"),
+            source.index("-Action Ensure -RelayAddress"),
         )
 
 

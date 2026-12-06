@@ -298,7 +298,9 @@ grep -Fq 'aicode_opencode_resolve_cli' "$ROOT/aicode/aicode" ||
 grep -Fq 'exec "$AICODE_OPENCODE_CLI"' "$ROOT/aicode/aicode" ||
   fail "aicode does not launch the same executable it used for lifecycle checks"
 grep -Fq 'if ! verify_opencode_caracal_config; then' "$ROOT/aicode/aicode" ||
-  fail "aicode does not fail closed when shared Caracal readiness fails"
-ok "the shared service refresh is guarded at aicode startup, not in task execution"
+  fail "aicode does not perform the advisory shared Caracal readiness check"
+grep -Fq 'continuing startup without Caracal tools.' "$ROOT/aicode/aicode" ||
+  fail "Caracal readiness failure can still block agent startup"
+ok "the shared service refresh is guarded at aicode startup and cannot block agent launch"
 
 echo "All OpenCode service lifecycle tests passed."
