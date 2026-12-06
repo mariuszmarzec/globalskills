@@ -291,8 +291,9 @@ ok "unknown OpenCode state prevents service restart"
 if grep -Fq -- '--standalone' "$HELPER"; then
   fail "service lifecycle helper must never reintroduce --standalone"
 fi
-grep -Fq 'aicode_opencode_caracal_service_ready' "$ROOT/aicode/aicode" ||
-  fail "aicode does not invoke the startup-only OpenCode lifecycle guard"
+if grep -Fq 'aicode_opencode_caracal_service_ready' "$ROOT/aicode/aicode"; then
+  fail "aicode startup must not synchronously probe or restart Caracal"
+fi
 grep -Fq 'aicode_opencode_resolve_cli' "$ROOT/aicode/aicode" ||
   fail "aicode does not resolve its CLI from the registered shared service"
 grep -Fq 'exec "$AICODE_OPENCODE_CLI"' "$ROOT/aicode/aicode" ||
@@ -301,6 +302,6 @@ grep -Fq 'if ! verify_opencode_caracal_config; then' "$ROOT/aicode/aicode" ||
   fail "aicode does not perform the advisory shared Caracal readiness check"
 grep -Fq 'continuing startup without Caracal tools.' "$ROOT/aicode/aicode" ||
   fail "Caracal readiness failure can still block agent startup"
-ok "the shared service refresh is guarded at aicode startup and cannot block agent launch"
+ok "shared service lifecycle safety checks remain tested but are not run on the aicode startup path"
 
 echo "All OpenCode service lifecycle tests passed."
