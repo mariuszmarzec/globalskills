@@ -273,7 +273,8 @@ class TodoMcpBridgeTests(unittest.TestCase):
         # The launcher treats a missing Windows Todo listener as optional and
         # handles bridge startup failures without aborting Caracal/OpenCode.
         self.assertIn("if ! powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File", AICODE.read_text(encoding="utf-8"))
-        self.assertIn("Todo MCP reverse bridge could not connect", AICODE.read_text(encoding="utf-8"))
+        self.assertIn("Todo MCP unavailable; continuing without Todo tools.", AICODE.read_text(encoding="utf-8"))
+        self.assertNotIn("bridge.log", AICODE.read_text(encoding="utf-8"))
         self.assertNotIn("Task.WhenAny(requestPump, responsePump)", source)
         self.assertNotIn("TcpListener", source)
         self.assertNotIn("New-NetFirewallRule", source)
