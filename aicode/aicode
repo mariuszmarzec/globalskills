@@ -301,10 +301,14 @@ ensure_todo_mcp_bridge() {
     export TODO_LOCAL_MCP_AVAILABLE=0 TODO_LOCAL_MCP_CONNECTED=0
     unset TODO_LOCAL_MCP_URL
 
+    todo_mcp_unavailable() {
+        echo "Todo MCP unavailable; continuing without Todo tools." >&2
+    }
+
     if ! command -v python3 >/dev/null 2>&1 ||
        ! declare -F todo_local_mcp_is_wsl >/dev/null 2>&1 ||
        ! declare -F todo_local_mcp_probe_status >/dev/null 2>&1; then
-        echo "WARNING: Todo MCP endpoint discovery prerequisites are missing; Todo MCP is disabled for this launch." >&2
+        todo_mcp_unavailable
         return 0
     fi
 
@@ -314,38 +318,36 @@ ensure_todo_mcp_bridge() {
     if [ "$direct_status" = "200" ]; then
         export TODO_LOCAL_MCP_URL="$direct_url"
         export TODO_LOCAL_MCP_AVAILABLE=1 TODO_LOCAL_MCP_CONNECTED=1
-        echo "Todo MCP initialize and tools/list handshake succeeded at $TODO_LOCAL_MCP_URL."
+        echo "Todo MCP connected."
         return 0
     fi
 
-    # Only WSL needs the Windows host bridge. Native Linux/macOS connects to
-    # Todo Desktop's loopback listener and never invokes PowerShell or wslpath.
+    # Native hosts use Todo Desktop's loopback listener directly.
     if ! todo_local_mcp_is_wsl; then
-        echo "WARNING: Todo Desktop MCP did not complete an unauthenticated initialize/tools/list handshake at $direct_url (probe status $direct_status); Todo MCP is disabled for this launch." >&2
-        echo "Check that Todo Desktop is running, todo.localMcpServer is enabled, and a user session is active." >&2
+        todo_mcp_unavailable
         return 0
     fi
 
     if ! command -v powershell.exe >/dev/null 2>&1 || ! command -v wslpath >/dev/null 2>&1 ||
-       ! command -v ip >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
-        echo "WARNING: WSL/Windows bridge prerequisites are missing; Todo MCP is disabled for this launch." >&2
+       ! command -v ip >/dev/null 2>&1; then
+        todo_mcp_unavailable
         return 0
     fi
 
     local windows_host_ip wsl_client_ip windows_script
     windows_host_ip="$(ip -4 route show default 2>/dev/null | awk '$1 == "default" { for (i = 1; i <= NF; i++) if ($i == "via") { print $(i + 1); exit } }')"
     if ! [[ "$windows_host_ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
-        echo "WARNING: unable to resolve the WSL default-route Windows host IP; Todo MCP is disabled for this launch." >&2
+        todo_mcp_unavailable
         return 0
     fi
     wsl_client_ip="$(ip -4 route get "$windows_host_ip" 2>/dev/null | awk '{ for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit } }')"
     if ! [[ "$wsl_client_ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
-        echo "WARNING: unable to resolve the current WSL client IP; Todo MCP is disabled for this launch." >&2
+        todo_mcp_unavailable
         return 0
     fi
     windows_script="$(wslpath -w "$AICODE_SOURCE_DIR/todo-mcp-bridge.ps1" 2>/dev/null || true)"
     if [ -z "$windows_script" ]; then
-        echo "WARNING: unable to resolve the Windows bridge script path; Todo MCP is disabled for this launch." >&2
+        todo_mcp_unavailable
         return 0
     fi
     if ! python3 "$AICODE_SOURCE_DIR/todo-mcp-local-proxy.py" \
@@ -355,28 +357,27 @@ ensure_todo_mcp_bridge() {
         --channel-count 8 \
         --listen-port 8766 \
         --state-dir "$HOME/.cache/globalskills/todo-mcp-bridge"; then
-        echo "WARNING: WSL Todo MCP reverse relay could not start; see ~/.cache/globalskills/todo-mcp-bridge/bridge.log." >&2
+        todo_mcp_unavailable
         return 0
     fi
     if ! powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$windows_script" \
         -Action Ensure -RelayAddress "$wsl_client_ip" -RelayPort 18766 -ChannelCount 8; then
-        echo "WARNING: Windows Todo MCP reverse bridge could not connect; check %LOCALAPPDATA%\GlobalSkills\TodoMcpBridge\bridge-error.log." >&2
+        todo_mcp_unavailable
         return 0
     fi
 
     local http_status
-    # Todo Desktop is optional: make one bounded probe and move on if absent.
+    # Todo Desktop is optional: make one bounded handshake and move on.
     http_status="$(todo_mcp_bridge_probe_until_ready "http://127.0.0.1:8766/mcp" 8)"
     if [ "$http_status" = "200" ]; then
         export TODO_LOCAL_MCP_URL="http://127.0.0.1:8766/mcp"
         export TODO_LOCAL_MCP_AVAILABLE=1 TODO_LOCAL_MCP_CONNECTED=1
-        echo "Todo MCP initialize and tools/list handshake succeeded through the reverse bridge at $TODO_LOCAL_MCP_URL."
+        echo "Todo MCP connected."
     else
-        echo "Todo MCP unavailable; continuing without Todo tools." >&2
+        todo_mcp_unavailable
     fi
     return 0
 }
-
 todo_mcp_bridge_probe_status() {
     local url="$1"
     local timeout_seconds="${2:-8}"
