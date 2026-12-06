@@ -348,8 +348,6 @@ ensure_todo_mcp_bridge() {
         echo "WARNING: unable to resolve the Windows bridge script path; Todo MCP is disabled for this launch." >&2
         return 0
     fi
-
-    echo "Starting the WSL-side Todo MCP reverse relay..."
     if ! python3 "$AICODE_SOURCE_DIR/todo-mcp-local-proxy.py" \
         --reverse-listen-host "$wsl_client_ip" \
         --reverse-listen-port 18766 \
@@ -360,8 +358,6 @@ ensure_todo_mcp_bridge() {
         echo "WARNING: WSL Todo MCP reverse relay could not start; see ~/.cache/globalskills/todo-mcp-bridge/bridge.log." >&2
         return 0
     fi
-
-    echo "Ensuring the Windows Todo MCP bridge opens outbound channels to WSL..."
     if ! powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$windows_script" \
         -Action Ensure -RelayAddress "$wsl_client_ip" -RelayPort 18766 -ChannelCount 8; then
         echo "WARNING: Windows Todo MCP reverse bridge could not connect; check %LOCALAPPDATA%\GlobalSkills\TodoMcpBridge\bridge-error.log." >&2
@@ -369,20 +365,14 @@ ensure_todo_mcp_bridge() {
     fi
 
     local http_status
-    # The proxy waits up to six seconds for an idle reverse channel. Give
-    # the MCP client a longer per-request timeout and retry transient failures:
-    # the first request can race Todo Desktop's late MCP startup and force one
-    # Windows worker to reconnect its one-request channel.
-    http_status="$(todo_mcp_bridge_probe_until_ready "http://127.0.0.1:8766/mcp" 8 3 1)"
+    # Todo Desktop is optional: make one bounded probe and move on if absent.
+    http_status="$(todo_mcp_bridge_probe_until_ready "http://127.0.0.1:8766/mcp" 8)"
     if [ "$http_status" = "200" ]; then
         export TODO_LOCAL_MCP_URL="http://127.0.0.1:8766/mcp"
         export TODO_LOCAL_MCP_AVAILABLE=1 TODO_LOCAL_MCP_CONNECTED=1
         echo "Todo MCP initialize and tools/list handshake succeeded through the reverse bridge at $TODO_LOCAL_MCP_URL."
     else
-        echo "WARNING: Todo MCP reverse bridge did not complete an unauthenticated initialize/tools/list handshake (probe status $http_status). Todo MCP is disabled for this launch." >&2
-        tail -n 12 "$HOME/.cache/globalskills/todo-mcp-bridge/bridge.log" 2>/dev/null | sed 's/^/  WSL relay: /' >&2
-        powershell.exe -NoProfile -NonInteractive -Command '$root = Join-Path $env:LOCALAPPDATA "GlobalSkills\TodoMcpBridge"; $logFile = Join-Path $root "bridge.log"; if (Test-Path -LiteralPath $logFile) { Get-Content -LiteralPath $logFile -Tail 12 }' 2>/dev/null | tr -d '\r' | sed 's/^/  Windows bridge: /' >&2
-        echo "Check that Todo Desktop is running with todo.localMcpServer enabled." >&2
+        echo "Todo MCP unavailable; continuing without Todo tools." >&2
     fi
     return 0
 }
@@ -409,25 +399,10 @@ todo_mcp_bridge_probe_status() {
 todo_mcp_bridge_probe_until_ready() {
     local url="$1"
     local timeout_seconds="${2:-8}"
-    local max_attempts="${3:-3}"
-    local retry_interval="${4:-1}"
-    local attempt status="000"
-
-    for ((attempt = 1; attempt <= max_attempts; attempt++)); do
-        status="$(todo_mcp_bridge_probe_status "$url" "$timeout_seconds")"
-        case "$status" in
-            200|AUTH)
-                printf '%s' "$status"
-                return 0
-                ;;
-        esac
-
-        if (( attempt < max_attempts )); then
-            echo "Todo MCP bridge probe attempt $attempt/$max_attempts failed (status $status); retrying in ${retry_interval}s." >&2
-            sleep "$retry_interval"
-        fi
-    done
-
+    local status
+    # One bounded handshake is enough: Todo MCP is optional and must not add
+    # retries, delays, or noisy bridge diagnostics to the agent startup.
+    status="$(todo_mcp_bridge_probe_status "$url" "$timeout_seconds")"
     printf '%s' "$status"
 }
 
@@ -628,7 +603,9 @@ fi
 ensure_caracal_mcp || echo "WARNING: Caracal MCP startup failed; continuing with Manul/OpenCode." >&2
 ensure_todo_mcp_bridge
 if ! verify_opencode_caracal_config; then
-    exit 1
+    # Caracal is an optional integration. Never block the agent launcher when
+    # its MCP is disconnected or the shared OpenCode service is busy.
+    echo "WARNING: Caracal MCP is not ready in the shared OpenCode service; continuing startup without Caracal tools." >&2
 fi
 if [ "$AGENT_RUNTIME" = "openclaw" ]; then
     # The ACP wrapper loads current Caracal credentials directly when each
