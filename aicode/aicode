@@ -421,7 +421,7 @@ verify_opencode_caracal_config() {
     export OPENCODE_CONFIG
     echo "Using static OpenCode config: $OPENCODE_CONFIG."
 
-    local opencode_cli mcp_output resolve_rc
+    local opencode_cli resolve_rc
     local service_lifecycle_helper="$AICODE_SOURCE_DIR/opencode-service-lifecycle.sh"
     if [ ! -r "$OPENCODE_CONFIG" ]; then
         echo "WARNING: static OpenCode config is missing/unreadable: $OPENCODE_CONFIG; continuing without Caracal connectivity verification." >&2
@@ -454,26 +454,11 @@ verify_opencode_caracal_config() {
     AICODE_OPENCODE_CLI="$opencode_cli"
     echo "Using OpenCode executable: $AICODE_OPENCODE_CLI"
 
-    # The shared OpenCode service snapshots its environment when it starts.
-    # Refresh it here, once per aicode launch, only when Caracal is disconnected
-    # and no agent sessions, running PTYs, or connected clients would be disrupted.
-    # Manul task execution deliberately never restarts the shared service.
-    if ! aicode_opencode_caracal_service_ready "$AICODE_SOURCE_DIR" "$opencode_cli"; then
-        echo "ERROR: Caracal MCP is not ready in the shared OpenCode service; refusing to continue." >&2
-        return 1
-    fi
-
-    # The lifecycle helper has already verified Caracal using the actual
-    # shared service. Reuse that exact output; do not perform a second advisory
-    # probe that could race with service startup or mask a failed connection.
-    mcp_output="${OPENCODE_MCP_LAST_OUTPUT:-}"
-    echo "OpenCode reports caracal-rag connected; operator config left unchanged."
-
-    if [ "${TODO_LOCAL_MCP_AVAILABLE:-0}" = "1" ] &&
-       ! printf '%s\n' "$mcp_output" |
-           grep -Eiq '(^|[[:space:]])todo-local[[:space:]]+connected([[:space:]]|$|\()'; then
-        echo "WARNING: optional todo-local MCP is not connected in OpenCode; continuing without Todo tools." >&2
-    fi
+    # Do not synchronously probe, restart, or wait for Caracal here. MCP
+    # connectivity is optional and must never delay Manul/OpenCode startup.
+    # The operator-owned OpenCode config is left untouched; Caracal can connect
+    # asynchronously after the agent has launched.
+    echo "Skipping optional Caracal MCP connectivity probe; launching without waiting."
     return 0
 }
 
