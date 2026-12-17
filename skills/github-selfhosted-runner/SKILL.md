@@ -1,6 +1,6 @@
 ---
 name: github-selfhosted-runner
-description: Provision a self-hosted GitHub Actions runner in Docker on any Linux host (WSL2, VM, bare metal). Handles image build, token refresh, and container lifecycle.
+description: Provision a self-hosted GitHub Actions runner in Docker on any Linux host (WSL2, VM, bare metal). Handles image build, token refresh, and container lifecycle. Includes diagnostic ladder for troubleshooting offline/wedged runners.
 ---
 
 # Skill: github-selfhosted-runner
@@ -35,7 +35,7 @@ docker compose build --no-cache && docker compose up -d
 docker logs <container-name> --tail 5
 ```
 
-Expected log: `Listening for Jobs` means the runner is registered and idle.
+**Success criterion**: A job reaches `Running job: <name>` and its steps advance. `Listening for Jobs` in logs only confirms registration, not dispatch capability.
 
 ### Re-running an existing runner
 
@@ -78,8 +78,6 @@ fi
 docker compose down && docker compose up -d
 ```
 
-The template `entrypoint.sh` also deletes stale `.runner`/`.credentials` files before configuring, so a restarted container always re-registers cleanly (`--replace`) instead of failing with the 404.
-
 ### Adding Android SDK (optional)
 
 Uncomment the Android section in the `Dockerfile` and adjust SDK versions as needed.
@@ -102,10 +100,12 @@ services:
   github-runner:
     build: .
     container_name: github-runner
+    # Token expires in 1 hour; combine with token-refresh wrapper or entrypoint-retry
+    # to avoid offline state after Docker restart with stale token.
     restart: unless-stopped
     environment:
       REPO_URL: https://github.com/<owner>/<repo>
-      RUNNER_TOKEN: <token>
+      RUNNER_TOKEN: <paste-token-here>
     volumes:
       - runner-cache:/home/runner/.gradle
 
@@ -119,7 +119,7 @@ Includes:
 - Ubuntu 24.04 base
 - Runtime tools: curl, git, unzip, jq, sudo
 - `runner` user with passwordless sudo (for KVM etc.)
-- GitHub Actions runner agent v2.336.0
+- GitHub Actions runner agent (version via `ARG RUNNER_VERSION`)
 - Optional block (commented out) for Android SDK + JDK
 
 ### `template/entrypoint.sh`
@@ -128,3 +128,83 @@ Includes:
 - Deletes stale `.runner`/`.credentials` before configuring (prevents "already configured" + 404 on restart)
 - Sets labels `docker,android` (customize as needed)
 - Cleans up registration on container stop
+
+## Troubleshooting
+
+### Diagnostic ladder
+
+Run these commands in order. Each step has a specific signal; match it to the failure class.
+
+| Step | Command | Signal → Failure Class |
+|------|---------|------------------------|
+| 1 | `docker ps --filter name=<container-name> --format '{{.Names}}  {{.Status}}'` | `Restarting (1) …` → **Class A** (token expiry loop) |
+| 2 | `docker logs <container-name> --tail 20` | `Http response code: NotFound` + `{"status":"404"}` → **Class A** |
+| 3 | `gh api repos/<owner>/<repo>/actions/runners --jq '.runners[] \| {name, status, busy, version, labels}'` | `status: offline, busy: false` → **Class A** |
+| 4 | `docker exec <container-name> cat /actions-runner/.runner \| jq .agentId` | Agent ID differs from GitHub's runner `id` proves a stale record; a match proves nothing. |
+| 5 | `gh api repos/<owner>/<repo>/actions/jobs/<job-id> --jq '{labels, runner_name, status}'` | Compare job's label list against runner's labels from step 3; mismatch = job can never be assigned. |
+| 6 | `gh api "repos/<owner>/<repo>/actions/runs?status=queued&per_page=100" --jq '.total_count, [.workflow_runs[] \| {id, created_at}] \| .[0:3]'` | >0 queued runs + old run with `updated_at - created_at` spanning hours → **Class B** (hung queue) |
+| 7 | `docker exec <container-name> ls -lt /actions-runner/_diag/` | Look for `Session created` + `Listening for Jobs` (listener healthy) vs `The session for this runner already exists` / `Runner connect error: Error: Conflict` (session conflict, self-heals if token valid) vs no `Running job` (GitHub never delivered) |
+| 8 | `curl -4 -s -o /dev/null -w "%{http_code}" https://broker.actions.githubusercontent.com` | Any HTTP status (including 404) = reachable; timeout or `000` = blocked/unroutable. On WSL2, resolve to AAAA-only with no IPv6 route → test explicitly with `-4`; `curl -6` returning `000` while `-4` works is expected and NOT a fault. |
+| 9 | `docker exec <container-name> date -u` vs `date -u` | Clock skew > 5 min → authentication failure |
+
+### Decision table: fix paths
+
+| Failure Class | Symptoms | Fix (destructive: requires confirmation) |
+|---------------|----------|------------------------------------------|
+| **A** Token expiry + auto-restart | Container stuck in restart loop; logs show 404 on registration; `gh api` shows `offline` | 1. Get fresh token<br>2. `sed` into `docker-compose.yml`<br>3. **NEVER** `docker compose restart` — re-registration uses expired token<br>4. `docker compose up -d --force-recreate`<br>→ Queued jobs dispatch without cancellation |
+| **B** Wedged job queue | Runner `online`, `busy: false`, `Listening for Jobs` in logs, but jobs never dispatched; many queued runs with stale timestamps | 1. Cancel every queued run: `gh api --method POST /repos/<owner>/<repo>/actions/runs/<id>/cancel`<br>2. `docker compose down`<br>3. Delete runner record: `gh api --method DELETE /repos/<owner>/<repo>/actions/runners/<id>`<br>4. Bump runner version in Dockerfile (`ARG RUNNER_VERSION`)<br>5. Get fresh token, `docker compose up -d` |
+
+**Key insight**: A runner's `online` status is heartbeat-derived, not dispatch-derived. `Listening for Jobs` does NOT prove jobs can be assigned to it.
+
+### Verification recipe
+
+Prove the runner works end-to-end without pushing code:
+
+```bash
+# 1. Trigger a workflow_dispatch manually (returns 202 with empty body; read run id from list)
+gh api --method POST "repos/<owner>/<repo>/actions/workflows/<workflow-file>/dispatches" -f ref=main
+sleep 8
+RUN_ID=$(gh api "repos/<owner>/<repo>/actions/runs?event=workflow_dispatch&per_page=1" --jq '.workflow_runs[0].id')
+
+# 2. Poll for jobs
+for i in 1 2 3 4 5; do
+  JOB_DATA=$(gh api --allow-escape-sequences repos/<owner>/<repo>/actions/runs/$RUN_ID/jobs \
+    --jq '.jobs[0] | {id, status, runner_name, steps: [.steps[]? | "\(.name): \(.status)"]}')
+  echo "$JOB_DATA"
+  STATUS=$(echo "$JOB_DATA" | jq -r '.status')
+  [ "$STATUS" = "in_progress" ] && break
+  sleep 12
+done
+
+# 3. Watch for step advancement
+JOB_ID=$(echo "$JOB_DATA" | jq -r '.id')
+gh api --allow-escape-sequences repos/<owner>/<repo>/actions/jobs/$JOB_ID/logs
+```
+
+**What is NOT a runner problem**: A job that reaches `Running job: <name>` and completes its steps but fails one step with exit code **126** (missing exec permission on a script like `scripts/sphinx.sh`) is a repository bug, not runner damage. The runner is healthy.
+
+## Prevention
+
+### Token expiry + `restart: unless-stopped` guarantees recurrence
+
+The `restart: unless-stopped` policy combined with 1-hour token expiry means:
+
+1. Container starts with fresh token → registers successfully.
+2. Docker stops/reboots.
+3. On restart, container uses the same (now-expired) token from `docker-compose.yml`.
+4. Registration fails with 404; runner ends up `offline`.
+
+### Mitigation options
+
+- **Entrypoint token refresh**: Extend `entrypoint.sh` to mint a new registration token. Classic PAT needs `repo` scope (admin rights); fine-grained PAT needs `Administration: write` on the target repository.
+- **Pre-start refresh wrapper**: Run a cron or systemd timer that refreshes tokens hourly into each repo's `docker-compose.yml`.
+- **GitHub App authentication**: Use a GitHub App's private key for long-lived, auto-rotating authentication instead of short-lived tokens.
+
+### Agent version drift
+
+The runner agent version in the template may become stale. Check https://github.com/actions/runner/releases and set the latest version before building; do not trust the default. Pinning an old version can cause subtle incompatibilities with GitHub's backend.
+
+## Related resources
+
+- [GitHub Actions Runner Documentation](https://docs.github.com/en/actions/hosting-your-own-runners)
+- [actions/runner releases](https://github.com/actions/runner/releases)

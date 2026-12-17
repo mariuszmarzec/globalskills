@@ -2,6 +2,8 @@ services:
   github-runner:
     build: .
     container_name: github-runner
+    # Token expires in 1 hour; combine with token-refresh wrapper or entrypoint-retry
+    # to avoid offline state after Docker restart with stale token.
     restart: unless-stopped
     environment:
       REPO_URL: https://github.com/<owner>/<repo>

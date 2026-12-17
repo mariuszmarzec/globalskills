@@ -47,11 +47,13 @@ RUN apt-get update && apt-get install -y \
 #     "build-tools;36.0.0"
 
 # GitHub Actions runner
+# Check https://github.com/actions/runner/releases for latest version and set before building.
+ARG RUNNER_VERSION=2.336.0
 RUN mkdir /actions-runner
 WORKDIR /actions-runner
 
 RUN curl -L \
-    https://github.com/actions/runner/releases/download/v2.336.0/actions-runner-linux-x64-2.336.0.tar.gz \
+    https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz \
     -o actions-runner.tar.gz && \
     tar xzf actions-runner.tar.gz && \
     rm actions-runner.tar.gz
