@@ -1,0 +1,24 @@
+{
+  "slack": {
+    "workspaceId": "T0123456789",
+    "sendMessagesEnabled": false,
+    "selectors": {
+      "senderUsernameSelector": "[data-qa='message_sender_name'] [data-qa='member_handle']",
+      "directMessagePeerUsernameSelector": "[data-qa='member_handle']"
+    }
+  },
+  "outbound": {
+    "allowlistRegex": [
+      "^slack://T0123456789/user/U0123456789$"
+    ],
+    "automation": {
+      "automaticMessages": {
+        "enabled": false
+      },
+      "automaticReplies": {
+        "enabled": false
+      },
+      "emergencyDisable": false
+    }
+  }
+}

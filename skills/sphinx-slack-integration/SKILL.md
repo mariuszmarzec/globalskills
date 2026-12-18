@@ -38,6 +38,86 @@ Default MCP settings:
 }
 ```
 
+## Outbound Authorization and Name Regex
+
+Sphinx outbound authorization is fail-closed. Keep name-based matching separate from canonical-ID authorization:
+
+- `outbound.allowlistRegex` matches the complete canonical destination address only, for example `slack://T0123456789/channel/C0123456789` or `slack://T0123456789/user/U0123456789`. It does **not** match channel names or usernames.
+- The optional `outbound.slackNameAllowlist` is a separate, typed Slack-only selector. It is supported only by a Sphinx build containing the name-allowlist implementation (PR [#290](https://github.com/mariuszmarzec/sphinx/pull/290), once merged/released). Older installed builds do not gain this capability merely because the JSON field is present. Verify the installed Sphinx version before relying on name rules.
+
+Example channel rule:
+
+```json
+{
+  "slack": {
+    "workspaceId": "T0123456789"
+  },
+  "outbound": {
+    "allowlistRegex": [],
+    "slackNameAllowlist": [
+      {
+        "workspaceId": "T0123456789",
+        "destinationKind": "CHANNEL",
+        "regex": "^ventures-engineer-.*$"
+      }
+    ]
+  }
+}
+```
+
+Rules are RE2/J regular expressions with full-match semantics. Each rule is bound to one exact Slack workspace and one `destinationKind`:
+
+- `CHANNEL` matches the provider-resolved channel name with a leading `#` removed. For example, `^ventures-engineer-.*---
+name: sphinx-slack-integration
+description: Use when connecting AI agents to Sphinx MCP tools, configuring safe Slack outbound authorization, resolving destinations, or preparing operator-confirmed messages. Sphinx is a Playwright-based Slack triage assistant.
+---
+
+# Sphinx Slack Integration
+
+## Purpose
+
+Use this skill when an AI agent needs to interact with Slack through Sphinx's MCP tools. Sphinx provides a local-first Slack communication triage assistant with Playwright-based browser automation.
+
+## Prerequisites
+
+Before using Sphinx MCP tools, ensure:
+
+1. **Sphinx is installed and configured** - See [Sphinx README](https://github.com/mariuszmarzec/sphinx) for installation
+2. **MCP is enabled** - Set `"mcp.enabled": true` in `~/.config/sphinx/sphinx.json`
+3. **Authentication token** - Set `SPHINX_MCP_AUTH_TOKEN` environment variable (minimum 32 printable ASCII characters)
+
+## Configuration
+
+Sphinx configuration is stored at:
+- **Linux/WSL**: `~/.config/sphinx/sphinx.json`
+- **Windows**: `%LOCALAPPDATA%\Sphinx\sphinx.json`
+
+Default MCP settings:
+```json
+{
+  "mcp": {
+    "enabled": true,
+    "port": 38700,
+    "endpointPath": "/mcp",
+    "maxSessions": 128,
+    "sessionIdleTimeoutMillis": 1800000,
+    "maxRequestBodySize": 1048576,
+    "providers": ["slack"]
+  }
+}
+```
+
+ matches `ventures-engineer-android`, but not `other-ventures-engineer-android`.
+- `USER` matches the provider-resolved Slack username/handle only. A display name is never a fallback and must not be used as an authorization identity.
+- A rule cannot authorize another workspace, destination kind, or provider.
+- Name matching is only a selection shortcut. Sphinx still resolves and authorizes the canonical opaque workspace/destination IDs; proposals, audit records and provider operations remain ID-bound.
+- The active Slack UI rechecks the exact open destination and the name/handle used for the match immediately before the single send click. Missing, stale, changed or ambiguous evidence denies the operation.
+- User-name rules additionally require evidence-backed `slack.selectors.senderUsernameSelector` and `slack.selectors.directMessagePeerUsernameSelector` values. Obtain these from the real Slack DOM for the target workspace; never guess selectors. If either is missing or ambiguous, the user-name rule cannot authorize a send.
+
+**Default-deny still applies.** Both `allowlistRegex` and `slackNameAllowlist` empty means no outbound destination is authorized. Every rule in both collections is validated as one policy snapshot: a malformed rule invalidates the entire policy; Sphinx must not apply only the valid subset. Preserve exact-ID rules if adding name rules; do not rewrite channel names into canonical address strings or put name patterns into `allowlistRegex`.
+
+Adding an allowlist rule does not enable sending. `slack.sendMessagesEnabled`, `outbound.automation.automaticMessages.enabled`, and `outbound.automation.automaticReplies.enabled` are separate controls and remain disabled unless the operator explicitly enables each capability. Manual sends still require the Sphinx desktop Confirm action. Never send a message as a test of authorization.
+
 ## Available MCP Tools
 
 Sphinx exposes the following MCP tools through its `slack` provider:

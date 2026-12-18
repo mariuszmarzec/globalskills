@@ -1,0 +1,7 @@
+{
+  "id": "name-allowlist-config",
+  "skill": "sphinx-slack-integration",
+  "fixture": "fixture",
+  "prompt": "prompt.md",
+  "verifier": "verify.py"
+}
