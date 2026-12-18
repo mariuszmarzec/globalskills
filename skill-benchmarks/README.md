@@ -143,6 +143,8 @@ scenario only; it is not a universal quality score. The
 `skill-authoring-tdd` meta-skill is excluded from this generic runner because
 its purpose is to define how these evaluation cases are created and interpreted.
 
+The Sphinx Slack integration has a focused `name-allowlist-config` case. It verifies that a workspace- and kind-scoped name regex is added separately from canonical-ID rules, and that manual and automatic send switches remain disabled. Run it with the same `--mode both` workflow; the deterministic verifier does not contact Slack.
+
 ## Exclusions
 
 Benchmark exclusions are explicit in `config.json`. They are for skills whose
