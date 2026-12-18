@@ -1,6 +1,6 @@
 ---
 name: sphinx-slack-integration
-description: Use when connecting AI agents with Sphinx MCP tools for Slack message triage and conversation management. Sphinx is a Playwright-based Slack triage assistant that exposes MCP tools for reading messages, resolving destinations, and preparing manual sends.
+description: Use when connecting AI agents to Sphinx MCP tools, configuring safe Slack outbound authorization, resolving destinations, or preparing operator-confirmed messages. Sphinx is a Playwright-based Slack triage assistant.
 ---
 
 # Sphinx Slack Integration
