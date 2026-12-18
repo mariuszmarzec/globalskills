@@ -78,6 +78,8 @@ globalskills rollback skill:<name> --runtime all
 globalskills rollback agent:<name> --runtime all
 ```
 
+**⚠️ IMPORTANT: After pushing changes to the globalskills master branch, you MUST run `globalskills update` locally** to sync new skills and agents to your runtime environment. This ensures changes are available in OpenCode, GitHub Copilot, Claude Code, and Manul.
+
 The installer records source commits and installed-file hashes in
 `~/.local/state/globalskills/manifest.json` (or
 `$XDG_STATE_HOME/globalskills/manifest.json`). It preserves extra local files,

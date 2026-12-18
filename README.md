@@ -75,6 +75,8 @@ manul --update
 globalskills status
 ```
 
+**⚠️ IMPORTANT: After pushing changes to the globalskills master branch, you MUST run `globalskills update` locally** to sync new skills and agents to your runtime environment. This ensures changes are available in OpenCode, GitHub Copilot, Claude Code, and Manul.
+
 `globalskills update` fast-forwards the Globalskills source checkout and
 synchronizes managed skills and generated agents. `manul --update` updates
 the separate standalone Manul checkout and runtime scripts. Both updates
@@ -334,6 +336,7 @@ Issues/PRs and workflow checkpoints, so work can resume in another runtime.
 | `pr-description-management` | Manage GitHub Pull Request descriptions - create PRs with proper descriptions and update descriptions when pushing changes. Uses gh CLI for all PR operations. Follows feature-branching-strategy for branch naming. |
 | `quickmvi-usage-testing` | QuickMVI usage and testing guidelines for Kotlin Multiplatform MVI applications. Based on QuickMVI library patterns, testing utilities, and best practices extracted from the QuickMVI project. |
 | `review-strategy` | Shared methodology for high-quality code review. Defines how reviewers understand requirements, inspect implementation, test behavior, identify risks, and produce evidence-based findings. |
+| `sphinx-slack-integration` | Use when connecting AI agents with Sphinx MCP tools for Slack message triage and conversation management. Sphinx is a Playwright-based Slack triage assistant that exposes MCP tools for reading messages, resolving destinations, and preparing manual sends. |
 | `skill-authoring-tdd` | Create or materially update skills through baseline and with-skill behavioral evaluation using the Globalskills benchmark framework. |
 | `systematic-debugging` | Evidence-first diagnosis of bugs, failing tests, builds, integrations, and unexpected behavior; requires root-cause investigation before fixes. |
 | `test-driven-development` | RED-GREEN-REFACTOR workflow for behavior-changing features, bug fixes, and refactors, with proportionate exceptions for non-behavioral work. |
