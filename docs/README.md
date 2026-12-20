@@ -9,7 +9,6 @@ multi-runtime agent definitions.
 - [Canonical agent definitions](../agents/) — one maintained source per agent; installer-generated files are derived outputs.
 - [Skills](../skills/) — self-contained skills, each with its own `SKILL.md` and optional references/scripts.
 - [Installer](../install.sh) — installation/update behavior and runtime resource deployment.
-- [Agents directory conventions](../agents/README.md) — read if present; otherwise inspect the canonical source files.
 
 ## Source-of-truth rules
 
