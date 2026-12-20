@@ -1,0 +1,19 @@
+# Global Skills documentation
+
+Global Skills is the canonical source repository for reusable agent skills and
+multi-runtime agent definitions.
+
+## Start here
+
+- [Root README](../README.md) — installation, generated destinations, runtime support and operator setup.
+- [Canonical agent definitions](../agents/) — one maintained source per agent; installer-generated files are derived outputs.
+- [Skills](../skills/) — self-contained skills, each with its own `SKILL.md` and optional references/scripts.
+- [Installer](../install.sh) — installation/update behavior and runtime resource deployment.
+- [Agents directory conventions](../agents/README.md) — read if present; otherwise inspect the canonical source files.
+
+## Source-of-truth rules
+
+Edit canonical source files and the installer, not generated user-level copies.
+When changing an installer destination, generated format, skill discovery rule,
+or supported runtime, update the README and any relevant skill documentation.
+Check that install/update behavior remains safe and idempotent.
