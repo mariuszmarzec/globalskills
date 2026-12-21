@@ -4,3 +4,5 @@
 # Python installer artifacts
 /installer/__pycache__/
 /installer/tests/__pycache__/
+/skill-benchmarks/__pycache__/
+/skill-benchmarks/tests/__pycache__/
