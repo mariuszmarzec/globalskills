@@ -366,7 +366,15 @@ contains "$ROOT/aicode/todo-mcp-bridge.ps1" 'upstream.Connect(IPAddress.Loopback
 contains "$ROOT/aicode/todo-mcp-bridge.ps1" 'Only HTTP GET/POST/DELETE requests to /mcp are allowed.' "Windows bridge restricts forwarded HTTP methods and MCP path"
 contains "$ROOT/aicode/todo-mcp-local-proxy.py" 'allowed_reverse_client' "WSL relay restricts reverse channels to the Windows gateway address"
 contains "$AICODE" '--reverse-listen-host' "aicode binds the reverse listener to the current WSL address"
-contains "$AICODE" 'Starting the WSL-side Todo MCP reverse relay' "aicode starts the WSL listener before the Windows connector"
+python3 - "$AICODE" <<'PY_TODO_BRIDGE_ORDER'
+import pathlib, sys
+source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+listener = source.index('python3 "$AICODE_SOURCE_DIR/todo-mcp-local-proxy.py"')
+connector = source.index('powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$windows_script"')
+if listener >= connector:
+    raise SystemExit("FAIL: WSL listener must start before the Windows connector")
+print("PASS: aicode starts the WSL listener before the Windows connector")
+PY_TODO_BRIDGE_ORDER
 
 python3 "$ROOT/aicode/test_todo_mcp_bridge.py"
 
