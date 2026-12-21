@@ -292,7 +292,11 @@ class TodoMcpBridgeTests(unittest.TestCase):
         config_source = AICODE.with_name("opencode-config-v2.jq").read_text(encoding="utf-8")
         self.assertIn('url: "{env:TODO_LOCAL_MCP_URL}"', config_source)
         self.assertNotIn("TODO_LOCAL_MCP_TOKEN", config_source)
-        self.assertIn("tools/list handshake", source)
+        # MCP initialize/tools/list negotiation is implemented by the canonical
+        # Manul client. Aicode only invokes its bounded probe and owns WSL bridge
+        # startup ordering; keep the delegation contract covered here.
+        self.assertIn('TODO_MCP_CLIENT="${TODO_MCP_CLIENT:-$MANUL_CANONICAL_DIR/todo-mcp-client.py}"', source)
+        self.assertIn('python3 "$client" --url "$url" --probe --timeout "$timeout_seconds"', source)
         self.assertIn('http://127.0.0.1:8766/mcp', source)
         self.assertIn('http://127.0.0.1:8765/mcp', source)
         self.assertIn('if [ "$http_status" = "200" ]; then', source)

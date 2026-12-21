@@ -75,6 +75,10 @@ Caracal MCP :3500 ──> Chroma
   embedding-only `multilingual-e5-base` alias backed by Ollama; it is never
   used for chat.
 - OpenCode uses `litellm/freeLLMAPI` for both `model` and `small_model`.
+- The OpenCode token optimization plugins are installed and healthy: DCP's
+  `compress` tool is present in a headless session and Token Economizer
+  reports `microskills.state = "on"` and `loopguard.state = "on"`; tool
+  pruning is documented as not available on OpenCode.
 - Every generated Globalskills OpenCode agent role uses
   `litellm/freeLLMAPI`.
 - OpenClaw keeps `litellm/free-cloud`; Manul does not pass a model override
@@ -512,7 +516,150 @@ effective config instead.
 **Healthcheck:** run a short OpenCode task that invokes a tool and verify it completes through `litellm/freeLLMAPI`. If the FreeLLMAPI auto pool cannot handle tool calls, fix that pool; do not add another LiteLLM model.
 
 
-## Step 9 — Install & Configure OpenClaw
+## Step 9 — Install Token Optimization Plugins (DCP + Token Economizer)
+
+Install the two OpenCode token-optimization plugins without changing the model
+routing from Step 8. Never print secrets (such as `LITELLM_MASTER_KEY` or
+`CARACAL_ACCESS_TOKEN`) while running these checks, and keep config backups
+out of git.
+
+### DCP (Dynamic Context Pruning)
+
+DCP is the OpenCode V2 plugin `@tarquinen/opencode-dcp`
+(github.com/Tarquinen/opencode-dynamic-context-pruning), which prunes stale
+context and exposes a `compress` tool. The official install appends one string
+entry to the `plugins` array in `~/.config/opencode/opencode.json`; OpenCode
+V2 caches the package under `~/.cache/opencode/npm/` (not
+`~/.config/opencode/node_modules`). Its own `~/.config/opencode/dcp.jsonc`
+config is auto-created with defaults on first run — do not hand-craft it.
+
+**Command**
+
+```bash
+# Inspect first; skip when DCP is already installed (config entry or V2 npm cache).
+if grep -q '"@tarquinen/opencode-dcp' ~/.config/opencode/opencode.json \
+   || ls -d ~/.cache/opencode/npm/@tarquinen/opencode-dcp* >/dev/null 2>&1; then
+  echo "DCP already installed; skipping."
+else
+  ts=$(date +%Y%m%d%H%M%S)
+  cp ~/.config/opencode/opencode.json ~/.config/opencode/opencode.json.bak.$ts
+  opencode plugin add @tarquinen/opencode-dcp@latest
+fi
+
+```
+
+### Token Economizer (microsoft/TokenEconomizer)
+
+The official OpenCode integration is experimental and runs from a git clone
+that must be kept in place. It requires Python 3.10+.
+
+**Command**
+
+```bash
+# Idempotency: keep the clone; require a clean tree before pulling.
+if [ -d ~/TokenEconomizer/.git ]; then
+  if [ -n "$(git -C ~/TokenEconomizer status --porcelain)" ]; then
+    echo "ERROR: ~/TokenEconomizer has local changes. Commit/stash them before updating."
+    git -C ~/TokenEconomizer status --short
+    exit 1
+  fi
+  git -C ~/TokenEconomizer pull --ff-only
+else
+  git clone https://github.com/microsoft/TokenEconomizer.git ~/TokenEconomizer
+fi
+
+mkdir -p ~/.config/opencode/plugins
+# Skip when the symlink already exists and points at the clone file.
+if [ -L ~/.config/opencode/plugins/tokeneconomizer.ts ] \
+   && [ "$(readlink -f ~/.config/opencode/plugins/tokeneconomizer.ts)" \
+        = "$(readlink -f ~/TokenEconomizer/plugin/opencode/tokeneconomizer.ts)" ]; then
+  echo "Token Economizer plugin link already present; skipping."
+else
+  ln -s ~/TokenEconomizer/plugin/opencode/tokeneconomizer.ts ~/.config/opencode/plugins/
+fi
+
+```
+
+On OpenCode 2.x the plugin file's `setup` entry is what OpenCode reads (1.x
+used `server`). The `te` launcher `~/.tokeneconomizer/bin/te` is written by
+the plugin after the first OpenCode session — do not hand-create it.
+
+Feature support on OpenCode:
+
+| Mechanism | OpenCode | Default | Action |
+|-----------|----------|---------|--------|
+| Micro-skills | Supported | OFF | Enable globally: `~/.tokeneconomizer/bin/te --host opencode config set microskills=on --global` → writes `{"microskills": "envfacts+distiller"}` to `~/.tokeneconomizer/config.json`; takes effect from the next hook call. |
+| Loop Guard (failure-loop intervention) | Supported | ON (mode `nudge`) | Leave untouched; verify via `~/.tokeneconomizer/bin/te --host opencode config show` → `loopguard.state = "on"`. |
+| Tool pruning | Not available on this host | n/a | Do not enable; `te status` reports "not available on this host" for OpenCode. Documented as unsupported here. |
+
+Do not enable or configure tool pruning anywhere.
+
+**Healthcheck**
+
+```bash
+# Python 3.10+ is required.
+python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'
+
+```
+
+### Compatibility & functional verification
+
+Run the checks from a scratch repository so no project state is touched.
+Note: `opencode run` in v2.4.1 has no `--timeout` flag — bound it with the
+shell `timeout` command.
+
+**Healthcheck**
+
+```bash
+mkdir -p /tmp/opencode/tokenopt-verify && cd /tmp/opencode/tokenopt-verify && git init -q
+timeout 280 opencode run --standalone --archived -m "Reply with exactly TOOLS_OK"
+
+```
+
+The standalone server logs must show the DCP plugin load line and the
+`tokeneconomizer.ts` plugin load, with no ERROR lines.
+
+**Healthcheck**
+
+```bash
+opencode run --standalone --archived --agent build -m "list the names of every tool you have"
+
+```
+
+The tool list must include `compress` (DCP).
+
+**Healthcheck**
+
+```bash
+~/.tokeneconomizer/bin/te --host opencode --cwd /tmp/opencode/tokenopt-verify status
+~/.tokeneconomizer/bin/te --host opencode config show
+
+```
+
+`status` prints a status block with a repo state directory under
+`~/.tokeneconomizer/repos/`; `config show` must report
+`microskills.state = "on"` and `loopguard.state = "on"` with no warnings.
+
+Unverified by design: live micro-skill fact injection and loop-guard redirect
+behavior need repeated real failure-loop sessions in a real repository; TUI
+slash commands (`/dcp`, `/tokeneconomizer/*`) are not exercised by the
+headless healthchecks; on OpenCode 2.x plugin lines surface on the server's
+stderr, not the TUI.
+
+### Troubleshooting
+
+- Plugin not loading: inspect the standalone server log (the `--print-logs`
+  variant of `opencode run`) for the plugin load lines and ERROR lines.
+- DCP removal: `opencode plugin remove @tarquinen/opencode-dcp` (verify the
+  exact subcommand with `opencode plugin --help`).
+- Token Economizer removal/disable: delete the
+  `~/.config/opencode/plugins/tokeneconomizer.ts` symlink (keep the clone for
+  re-enabling), or start the agent with `TE_DISABLE=1` (whole plugin),
+  `TE_MICROSKILLS=off`, or `TE_LOOPGUARD=off` (per mechanism).
+- Running OpenCode services keep the pre-install config in memory; new
+  sessions pick the plugins up without restarting the services.
+
+## Step 10 — Install & Configure OpenClaw
 
 Install OpenClaw:
 
@@ -623,6 +770,11 @@ Verify:
 - A chat completion succeeds through LiteLLM with `model: free-cloud`.
 - OpenCode uses `litellm/freeLLMAPI` for both `model` and `small_model`.
 - Every generated Globalskills OpenCode agent uses `litellm/freeLLMAPI`.
+- The DCP plugin loads in a headless standalone session and its `compress`
+  tool is present in the tool list.
+- `te --host opencode status` and `config show` are healthy with
+  `microskills.state = "on"` and `loopguard.state = "on"`; tool pruning is
+  documented as not available on OpenCode and is not enabled.
 - OpenClaw's default model remains `litellm/free-cloud` and a test turn succeeds.
 - Manul's OpenCode adapter does not pass `--model`; task workers inherit the
   operator's configured `model` and `small_model`.

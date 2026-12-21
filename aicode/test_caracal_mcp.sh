@@ -188,7 +188,7 @@ fi
 # Manul intentionally treats its runtime .env as a generic integration
 # environment file; the OpenCode adapter owns the dedicated Fiteo key names.
 contains "$MANUL/opencode-adapter.sh" 'FITEO_MANUL_PAT' "Manul reads its dedicated Fiteo identity from the task runtime environment"
-contains "$MANUL/opencode-adapter.sh" '_FITEO_RUNTIME_ENV_FILE' "Manul refreshes dedicated Fiteo credentials when available"
+contains "$MANUL/opencode-adapter.sh" 'manul_env_export_fiteo_mcp_aliases "$MANUL_DIR"' "Manul refreshes dedicated Fiteo credentials when available"
 contains "$MANUL/opencode-adapter.sh" 'optional Manul Fiteo MCP' "Manul documents the optional Fiteo MCP overlay"
 contains "$MANUL/opencode-adapter.sh" 'could not safely inspect all OpenCode config layers; skipping optional Manul Fiteo MCP' "Manul skips optional Fiteo injection when config cannot be inspected"
 # The adapter may now consume Caracal process-local credentials; it must not
@@ -366,7 +366,15 @@ contains "$ROOT/aicode/todo-mcp-bridge.ps1" 'upstream.Connect(IPAddress.Loopback
 contains "$ROOT/aicode/todo-mcp-bridge.ps1" 'Only HTTP GET/POST/DELETE requests to /mcp are allowed.' "Windows bridge restricts forwarded HTTP methods and MCP path"
 contains "$ROOT/aicode/todo-mcp-local-proxy.py" 'allowed_reverse_client' "WSL relay restricts reverse channels to the Windows gateway address"
 contains "$AICODE" '--reverse-listen-host' "aicode binds the reverse listener to the current WSL address"
-contains "$AICODE" 'Starting the WSL-side Todo MCP reverse relay' "aicode starts the WSL listener before the Windows connector"
+python3 - "$AICODE" <<'PY_TODO_BRIDGE_ORDER'
+import pathlib, sys
+source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+listener = source.index('python3 "$AICODE_SOURCE_DIR/todo-mcp-local-proxy.py"')
+connector = source.index('powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$windows_script"')
+if listener >= connector:
+    raise SystemExit("FAIL: WSL listener must start before the Windows connector")
+print("PASS: aicode starts the WSL listener before the Windows connector")
+PY_TODO_BRIDGE_ORDER
 
 python3 "$ROOT/aicode/test_todo_mcp_bridge.py"
 
