@@ -188,7 +188,7 @@ fi
 # Manul intentionally treats its runtime .env as a generic integration
 # environment file; the OpenCode adapter owns the dedicated Fiteo key names.
 contains "$MANUL/opencode-adapter.sh" 'FITEO_MANUL_PAT' "Manul reads its dedicated Fiteo identity from the task runtime environment"
-contains "$MANUL/opencode-adapter.sh" '_FITEO_RUNTIME_ENV_FILE' "Manul refreshes dedicated Fiteo credentials when available"
+contains "$MANUL/opencode-adapter.sh" 'manul_env_export_fiteo_mcp_aliases "$MANUL_DIR"' "Manul refreshes dedicated Fiteo credentials when available"
 contains "$MANUL/opencode-adapter.sh" 'optional Manul Fiteo MCP' "Manul documents the optional Fiteo MCP overlay"
 contains "$MANUL/opencode-adapter.sh" 'could not safely inspect all OpenCode config layers; skipping optional Manul Fiteo MCP' "Manul skips optional Fiteo injection when config cannot be inspected"
 # The adapter may now consume Caracal process-local credentials; it must not
