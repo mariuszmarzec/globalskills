@@ -254,9 +254,9 @@ Projects can use one of three explicit documentation/workflow levels:
 The `documentation-standard` skill is shared by Soft SDD and Full SDD. The
 `specification-driven-development` skill adds the stricter Full SDD lifecycle.
 
-## Specification-Driven Development (SDD)
+## Full Specification-Driven Development (Full SDD)
 
-SDD makes the **approved specification the contract for implementation**. The
+Full SDD makes the **approved specification the contract for implementation**. The
 human decides what the product should do; AI agents turn that decision into a
 versioned specification, and only then implement it. The same canonical SDD
 agent and skill work locally in OpenCode and remotely through Manul.
