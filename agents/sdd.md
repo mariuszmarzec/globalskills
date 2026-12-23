@@ -1,6 +1,6 @@
 +++
 id = "sdd"
-description = "Owns the specification-driven development lifecycle: explicit bootstrap, baseline audit, human-approved specification changes, and traceable implementation handoff. Delegates bounded work to the existing orchestrator."
+description = "Owns the Full specification-driven development lifecycle: explicit bootstrap, baseline audit, human-approved specification changes, and traceable implementation handoff. Delegates bounded work to the existing orchestrator."
  
 [globalskills]
 model_tier = "expert"
