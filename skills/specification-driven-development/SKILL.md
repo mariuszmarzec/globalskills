@@ -165,37 +165,22 @@ Only after the Specification PR is merged:
    implementation task MUST NOT be reported complete until the post-merge
    documentation update above is present.
 
-## Requirement format
+## Requirements in Full SDD
 
-Each requirement should have a stable identifier, a concise normative
-statement, rationale/context where useful, and verifiable acceptance criteria.
+Every Full SDD requirement MUST have a stable identifier and testable
+acceptance criteria. Use the normative requirement structure and writing
+conventions defined by the shared `documentation-standard` skill; do not
+maintain a second format here.
 
-Recommended pattern:
+Full SDD adds lifecycle constraints beyond that shared format:
 
-```markdown
-### REQ-<DOMAIN>-NNN — <short name>
-
-**Requirement**
-
-The system MUST ...
-
-**Rationale**
-
-Why this behavior is needed, without repeating the requirement.
-
-**Acceptance criteria**
-
-- Given ..., when ..., then ...
-- Boundary/edge case ...
-- Regression expectation ...
-
-**Verification**
-
-- Test or observable evidence that demonstrates each criterion.
-```
-
-IDs must remain stable when wording changes. Retire obsolete IDs explicitly;
-do not silently reuse them.
+- Requirements are approved through a dedicated Specification PR before
+  implementation begins.
+- IDs remain stable when wording changes. Retire obsolete IDs explicitly and
+  never reuse them.
+- Implementation PRs map each requirement and acceptance criterion to code
+  and verification evidence.
+- Durable implementation status is closed out after merge as described below.
 
 ## Repository configuration
 
