@@ -1,6 +1,6 @@
 ---
 name: specification-driven-development
-description: Run a specification-first product change lifecycle. Use when initializing SDD explicitly, updating approved requirements, coordinating human approval gates, or handing approved requirements to implementation agents.
+description: Run the formal Full SDD product-change lifecycle. Use when explicitly bootstrapping Full SDD, updating approved requirements, coordinating human approval gates, or handing approved requirements to implementation agents.
 ---
 
 # Specification-Driven Development
