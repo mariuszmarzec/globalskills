@@ -237,6 +237,23 @@ and aliases current as repositories/projects are added.
 
 Both adapters preserve Todo's returned subtask order and pass the whole nested tree to Manul as ordered steps. Subtasks are not separate Manul queue entries. After the repository work is verified, Manul marks the root and every descendant done through the same MCP source. Manul-specific integration credentials (including the dedicated Manul Fiteo PAT) may be persisted in the mode-600 `~/.manul/.env` for unattended runs. PATH, OpenCode configuration and provider API keys come from the operator's `~/.zshrc`; do not place them in Manul's fallback file. Never put token values in the config or repository.
 
+## Documentation and SDD modes
+
+Projects can use one of three explicit documentation/workflow levels:
+
+- **No SDD** — ordinary repository workflow; no SDD bootstrap or formal
+  specification lifecycle is implied.
+- **Soft SDD** — load `documentation-standard` and keep canonical docs accurate
+  alongside implementation. It does not require a Specification PR, approval
+  gates, or a requirement registry.
+- **Full SDD** — opt in through the existing
+  `/.specification/config.yaml` and follow
+  `specification-driven-development`, including human approval and
+  requirement-to-implementation-to-test traceability.
+
+The `documentation-standard` skill is shared by Soft SDD and Full SDD. The
+`specification-driven-development` skill adds the stricter Full SDD lifecycle.
+
 ## Specification-Driven Development (SDD)
 
 SDD makes the **approved specification the contract for implementation**. The
@@ -381,7 +398,8 @@ Canonical agent definitions live in `agents/<name>.md`. Each file contains one s
 | `researcher` | all | CHEAP | `litellm/freeLLMAPI` | edit: deny |
 | `repository-resolver` | all | CHEAP | inherited from operator config | yes |
 | `tester` | all | NORMAL | `litellm/freeLLMAPI` | no |
-| `documentation-standard` | Shared quality and structure standard for project documentation, requirements, decisions, architecture, references, and operational guides. Use whenever creating or updating documentation. |\n| `specification-driven-development` | Full specification-first workflow: baseline audits, human-approved requirement changes, traceable implementation handoffs, and requirements-focused verification. |
+| `documentation-standard` | Shared quality and structure standard for project documentation, requirements, decisions, architecture, references, and operational guides. Use whenever creating or updating documentation. |
+| `specification-driven-development` | Full specification-first workflow: baseline audits, human-approved requirement changes, traceable implementation handoffs, and requirements-focused verification. |
 | `security` | all | EXPERT | `litellm/freeLLMAPI` | edit: deny |
 | `performance` | all | STRONG | `litellm/freeLLMAPI` | edit: ask |
 | `refactorer` | all | NORMAL | `litellm/freeLLMAPI` | no |
