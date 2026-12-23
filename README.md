@@ -381,7 +381,7 @@ Canonical agent definitions live in `agents/<name>.md`. Each file contains one s
 | `researcher` | all | CHEAP | `litellm/freeLLMAPI` | edit: deny |
 | `repository-resolver` | all | CHEAP | inherited from operator config | yes |
 | `tester` | all | NORMAL | `litellm/freeLLMAPI` | no |
-| `specification-driven-development` | Specification-first workflow: baseline audits, human-approved requirement changes, traceable implementation handoffs, and requirements-focused verification. |
+| `documentation-standard` | Shared quality and structure standard for project documentation, requirements, decisions, architecture, references, and operational guides. Use whenever creating or updating documentation. |\n| `specification-driven-development` | Full specification-first workflow: baseline audits, human-approved requirement changes, traceable implementation handoffs, and requirements-focused verification. |
 | `security` | all | EXPERT | `litellm/freeLLMAPI` | edit: deny |
 | `performance` | all | STRONG | `litellm/freeLLMAPI` | edit: ask |
 | `refactorer` | all | NORMAL | `litellm/freeLLMAPI` | no |
