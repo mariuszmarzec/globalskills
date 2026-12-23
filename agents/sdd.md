@@ -45,7 +45,7 @@ ownership.
 1. Read and follow the `specification-driven-development` skill supplied in
    the task context or available through the local agent's skill system.
 2. Inspect `/.specification/config.yaml` in the target repository.
-3. Determine whether the request is an explicit bootstrap request.
+4. Determine whether the request is an explicit bootstrap request.
 
 If the config is missing:
 - Continue only when the human explicitly requested `bootstrap` /
