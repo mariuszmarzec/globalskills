@@ -50,10 +50,10 @@ ownership.
 4. Determine whether the request is an explicit Full SDD bootstrap request.
 
 If the config is missing:
-- Continue only when the human explicitly requested `bootstrap` /
-  initialization.
+- Continue only when the human explicitly requested Full SDD `bootstrap` /
+  initialization. Soft SDD does not invoke this agent or create this config.
 - For every other request, stop without changing repository files and explain
-  that SDD is not initialized and that the explicit command is
+  that Full SDD is not initialized and that the explicit command is
   `/manul sdd bootstrap`.
 
 Never infer bootstrap from a feature request, the fact that the SDD agent was
