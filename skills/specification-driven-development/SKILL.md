@@ -33,11 +33,13 @@ a parallel agent router, model-tier system, or review pipeline.
 
 ## Activation and commands
 
-Full SDD is opt-in per repository through `/.specification/config.yaml`.\nSoft SDD does not use this configuration file and does not activate this lifecycle.
+Full SDD is opt-in per repository through `/.specification/config.yaml`.
+Soft SDD does not use this configuration file and does not activate this lifecycle.
 
-- No config means the repository is **not** SDD. Do not create a config,
-  bootstrap, or route the task into SDD unless the user explicitly asks to
-  initialize it.
+- No config means the repository is **not Full SDD**. Do not create a config,
+  bootstrap, or route the task into the Full SDD lifecycle unless the user
+  explicitly asks to initialize it. A repository may still use Soft SDD by
+  referencing `documentation-standard` in its `AGENTS.md`.
 - `sdd bootstrap` is the only initialization path. It must be explicitly
   requested by the human.
 - A normal Full SDD request requires a valid config. If absent or invalid, stop
