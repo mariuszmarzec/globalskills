@@ -5,6 +5,22 @@ description: Run a specification-first product change lifecycle. Use when initia
 
 # Specification-Driven Development
 
+## Scope and shared documentation rules
+
+This skill defines **Full SDD** only. Soft SDD is a documentation discipline,
+not the formal specification lifecycle described here. Repositories using Soft
+SDD follow the shared `documentation-standard` skill without Specification PRs,
+mandatory approval gates, or requirement traceability registries.
+
+Before using this skill, read and follow the Globalskills
+`documentation-standard` skill. It owns shared documentation quality,
+structure, requirements formatting, and documentation lifecycle rules. This
+skill adds the Full SDD-specific approval, traceability, and implementation
+gates. Do not duplicate or weaken the shared standard.
+
+If either required skill is unavailable, report the missing prerequisite and
+do not claim compliance.
+
 ## Purpose and authority
 
 The approved specification is the product contract. The implementation is
@@ -17,18 +33,18 @@ a parallel agent router, model-tier system, or review pipeline.
 
 ## Activation and commands
 
-SDD is opt-in per repository through `/.specification/config.yaml`.
+Full SDD is opt-in per repository through `/.specification/config.yaml`.\nSoft SDD does not use this configuration file and does not activate this lifecycle.
 
 - No config means the repository is **not** SDD. Do not create a config,
   bootstrap, or route the task into SDD unless the user explicitly asks to
   initialize it.
 - `sdd bootstrap` is the only initialization path. It must be explicitly
   requested by the human.
-- A normal SDD request requires a valid config. If absent or invalid, stop
+- A normal Full SDD request requires a valid config. If absent or invalid, stop
   without code changes and explain how to invoke the explicit bootstrap.
 - After bootstrap, the config becomes effective only when the Baseline PR
   containing it is approved and merged into the repository's target branch.
-- A valid SDD config makes specification approval mandatory for functional
+- A valid Full SDD config makes specification approval mandatory for functional
   behavior changes, regardless of whether the original request was phrased as
   a normal task or explicitly addressed to a coding role.
 
