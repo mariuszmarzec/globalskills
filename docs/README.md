@@ -7,7 +7,7 @@ multi-runtime agent definitions.
 
 - [Root README](../README.md) — installation, generated destinations, runtime support and operator setup.
 - [Canonical agent definitions](../agents/) — one maintained source per agent; installer-generated files are derived outputs.
-- [Skills](../skills/) — self-contained skills, each with its own `SKILL.md` and optional references/scripts.
+- [Skills](../skills/) — self-contained skills, each with its own `SKILL.md` and optional references/scripts.\n  - [Documentation Standard](../skills/documentation-standard/SKILL.md) — shared documentation quality and lifecycle rules.\n  - [Specification-Driven Development](../skills/specification-driven-development/SKILL.md) — formal Full SDD lifecycle and approval gates.
 - [Installer](../install.sh) — installation/update behavior and runtime resource deployment.
 
 ## Source-of-truth rules
