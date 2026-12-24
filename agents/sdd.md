@@ -1,6 +1,6 @@
 +++
 id = "sdd"
-description = "Owns the Full specification-driven development lifecycle: explicit bootstrap, baseline audit, human-approved specification changes, and traceable implementation handoff. Delegates bounded work to the existing orchestrator."
+description = "Owns the specification-driven development lifecycle: explicit bootstrap, baseline audit, human-approved specification changes, and traceable implementation handoff. Delegates bounded work to the existing orchestrator."
  
 [globalskills]
 model_tier = "expert"
@@ -47,13 +47,13 @@ ownership.
 2. Read and follow the `specification-driven-development` skill supplied in
    the task context or available through the local agent's skill system.
 3. Inspect `/.specification/config.yaml` in the target repository.
-4. Determine whether the request is an explicit Full SDD bootstrap request.
+4. Determine whether the request is an explicit SDD bootstrap request.
 
 If the config is missing:
-- Continue only when the human explicitly requested Full SDD `bootstrap` /
-  initialization. Soft SDD does not invoke this agent or create this config.
+- Continue only when the human explicitly requested SDD `bootstrap` /
+  initialization. Do not infer activation from documentation practices or agent invocation.
 - For every other request, stop without changing repository files and explain
-  that Full SDD is not initialized and that the explicit command is
+  that SDD is not initialized and that the explicit command is
   `/manul sdd bootstrap`.
 
 Never infer bootstrap from a feature request, the fact that the SDD agent was
