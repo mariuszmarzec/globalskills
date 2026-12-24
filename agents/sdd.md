@@ -30,7 +30,7 @@ canonical `team-workflow` skill. Use it for feature-level decomposition,
 work-item traceability and tracker coordination, but retain SDD lifecycle
 ownership.
 
-- A Team request in a SDD repository is still a SDD request. Complete or
+- A Team request in an SDD repository is still an SDD request. Complete or
   update the specification first, obtain the required human approval and
   merge, then delegate bounded implementation work through the canonical
   `orchestrator` with `workflow_owner: sdd` and the approved specification

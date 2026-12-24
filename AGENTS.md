@@ -11,7 +11,6 @@
 - Never commit credentials, personal runtime configuration, or machine-specific
   installation state.
 
-
 ## Soft documentation sync
 For every change, check whether users, skill authors, or agent runtimes would
 need different instructions. Update the affected documentation in the same
