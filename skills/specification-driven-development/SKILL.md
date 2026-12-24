@@ -1,22 +1,21 @@
 ---
 name: specification-driven-development
-description: Run the formal Full SDD product-change lifecycle. Use when explicitly bootstrapping Full SDD, updating approved requirements, coordinating human approval gates, or handing approved requirements to implementation agents.
+description: Run the formal SDD product-change lifecycle. Use when explicitly bootstrapping SDD, updating approved requirements, coordinating human approval gates, or handing approved requirements to implementation agents.
 ---
 
 # Specification-Driven Development
 
 ## Scope and shared documentation rules
 
-This skill defines **Full SDD** only. Soft SDD is a documentation discipline,
-not the formal specification lifecycle described here. Repositories using Soft
-SDD follow the shared `documentation-standard` skill without Specification PRs,
-mandatory approval gates, or requirement traceability registries.
+This skill defines the optional SDD product-change lifecycle for repositories
+that explicitly enable it. It does not activate or impose an SDD workflow in
+the Globalskills repository itself.
 
 Before using this skill, read and follow the Globalskills
 `documentation-standard` skill. It owns shared documentation quality,
 structure, requirements formatting, and documentation lifecycle rules. This
-skill adds the Full SDD-specific approval, traceability, and implementation
-gates. Do not duplicate or weaken the shared standard.
+skill adds the SDD-specific approval, traceability, and implementation gates.
+Do not duplicate or weaken the shared standard.
 
 If either required skill is unavailable, report the missing prerequisite and
 do not claim compliance.
@@ -33,20 +32,20 @@ a parallel agent router, model-tier system, or review pipeline.
 
 ## Activation and commands
 
-Full SDD is opt-in per repository through `/.specification/config.yaml`.
+SDD is opt-in per repository through `/.specification/config.yaml`.
 Soft SDD does not use this configuration file and does not activate this lifecycle.
 
-- No config means the repository is **not Full SDD**. Do not create a config,
-  bootstrap, or route the task into the Full SDD lifecycle unless the user
+- No config means the repository is **not SDD**. Do not create a config,
+  bootstrap, or route the task into the SDD lifecycle unless the user
   explicitly asks to initialize it. A repository may still use Soft SDD by
   referencing `documentation-standard` in its `AGENTS.md`.
 - `sdd bootstrap` is the only initialization path. It must be explicitly
   requested by the human.
-- A normal Full SDD request requires a valid config. If absent or invalid, stop
+- A normal SDD request requires a valid config. If absent or invalid, stop
   without code changes and explain how to invoke the explicit bootstrap.
 - After bootstrap, the config becomes effective only when the Baseline PR
   containing it is approved and merged into the repository's target branch.
-- A valid Full SDD config makes specification approval mandatory for functional
+- A valid SDD config makes specification approval mandatory for functional
   behavior changes, regardless of whether the original request was phrased as
   a normal task or explicitly addressed to a coding role.
 
@@ -165,14 +164,14 @@ Only after the Specification PR is merged:
    implementation task MUST NOT be reported complete until the post-merge
    documentation update above is present.
 
-## Requirements in Full SDD
+## Requirements in SDD
 
-Every Full SDD requirement MUST have a stable identifier and testable
+Every SDD requirement MUST have a stable identifier and testable
 acceptance criteria. Use the normative requirement structure and writing
 conventions defined by the shared `documentation-standard` skill; do not
 maintain a second format here.
 
-Full SDD adds lifecycle constraints beyond that shared format:
+SDD adds lifecycle constraints beyond that shared format:
 
 - Requirements are approved through a dedicated Specification PR before
   implementation begins.
