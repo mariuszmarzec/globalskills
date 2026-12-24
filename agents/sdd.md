@@ -51,7 +51,7 @@ ownership.
 
 If the config is missing:
 - Continue only when the human explicitly requested SDD `bootstrap` /
-  initialization. Soft SDD does not invoke this agent or create this config.
+  initialization. Do not infer activation from documentation practices or agent invocation.
 - For every other request, stop without changing repository files and explain
   that SDD is not initialized and that the explicit command is
   `/manul sdd bootstrap`.
