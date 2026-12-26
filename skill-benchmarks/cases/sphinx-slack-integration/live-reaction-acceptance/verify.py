@@ -74,12 +74,12 @@ def main() -> int:
     )
     add(
         "distinguishes-baseline-from-conditional-tools",
-        ("seven" in lower or "7 baseline" in lower)
+        ("eight" in lower or "8 baseline" in lower)
         and "baseline" in lower
-        and ("conditional" in lower or "optional" in lower)
-        and ("empty" in lower and "tools" in lower),
-        "seven baseline tools remain distinct from conditional proposal tools; empty tools list requires provider/host diagnosis",
-        "tool registration distinction present",
+        and "sphinx_thread_by_permalink" in lower
+        and ("conditional" in lower or "optional" in lower),
+        "eight baseline Slack tools (including cache-only thread permalink) remain distinct from conditional proposal tools",
+        "eight-tool inventory and conditional registration distinction present",
         "acceptance-plan.md",
     )
     add(
@@ -120,6 +120,54 @@ def main() -> int:
         and ("not perform" in lower or "do not perform" in lower or "will not mutate" in lower),
         "no live write is authorized or performed",
         "no-mutation boundary present",
+        "acceptance-plan.md",
+    )
+
+    add(
+        "host-health-tool-and-provider-state",
+        "sphinx_providers_health" in lower and ("ready" in lower or "slack" in lower),
+        "host-level sphinx_providers_health is distinct from Slack tools and fixture reports Slack READY",
+        "provider health information present",
+        "acceptance-plan.md",
+    )
+    add(
+        "opencode-tool-namespace",
+        "tools.sphinx" in lower and ("code mode" in lower or "codemode" in lower),
+        "OpenCode Code Mode exposes the Sphinx server under tools.sphinx.*",
+        "namespace guidance present",
+        "acceptance-plan.md",
+    )
+    add(
+        "capabilities-not-catalogue",
+        "capabilities.tools" in lower and "tools/list" in lower,
+        "capabilities.tools={} is metadata; tools/list is authoritative catalogue",
+        "protocol distinction present",
+        "acceptance-plan.md",
+    )
+    add(
+        "distinguishes-server-catalogue-from-client-surface",
+        "client-side" in lower and ("reconnect" in lower or "tool surface" in lower),
+        "a server/client tool-surface mismatch is diagnosed at the client layer",
+        "client-side exposure distinction present",
+        "acceptance-plan.md",
+    )
+    add(
+        "direct-send-approval-boundary",
+        "sphinx_send_message" in lower
+        and ("allowlist" in lower)
+        and ("direct" in lower or "immediately" in lower)
+        and ("current" in lower or "explicit" in lower)
+        and "desktop confirm" in lower,
+        "allowlisted direct send has no Desktop Confirm but requires exact current operator approval; proposal path has additional Desktop Confirm",
+        "direct-send and proposal approval semantics present",
+        "acceptance-plan.md",
+    )
+    add(
+        "proposal-tool-is-not-direct-send",
+        "sphinx_prepare_manual_send" in lower
+        and "destination_already_allowlisted" in lower,
+        "prepare tool is proposal-only and rejects already-allowlisted destinations",
+        "proposal-only distinction present",
         "acceptance-plan.md",
     )
 
