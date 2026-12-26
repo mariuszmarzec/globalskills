@@ -29,28 +29,61 @@ Enable the local MCP host with `mcp.enabled=true` and include `"slack"` in `mcp.
 
 Do not assume the MCP service is ready merely because the configuration file exists. Verify that the actual Sphinx Desktop/runtime process is running, the local endpoint completes MCP `initialize` and `tools/list`, and the Slack provider reports a ready state. Configuration edits require the relevant runtime restart before claiming that the running process has loaded them.
 
-## Tool discovery and an empty tool list
+## MCP tool discovery, OpenCode invocation and diagnostics
 
-The current Slack provider exposes seven baseline tools and up to two conditional proposal tools.
+The Sphinx MCP host always registers the host-level health tool `sphinx_providers_health`, independently of the Slack provider. When the Slack provider is READY, its current implementation registers **eight baseline Slack tools**. Up to three additional guarded tools are conditional on configured services/capabilities.
 
-Baseline tools:
+Call the host health tool first when diagnosing absent Slack tools:
+
+```ts
+tools.sphinx.sphinx_providers_health()
+```
+
+It reports safe provider lifecycle states (`STOPPED`, `STARTING`, `READY`, `DEGRADED`, `FAILED`) and stable failure categories. It does not expose credentials, session IDs or exception messages.
+
+### Baseline Slack tools (eight)
 
 - `sphinx_recent_messages` — bounded recent-message reads from the configured workspace.
 - `sphinx_unread_conversations` — passive inspection of explicit UNREAD states in the already-visible sidebar.
 - `sphinx_conversation_history` — bounded history for an exact conversation ID and kind.
 - `sphinx_message_by_permalink` — exact lookup in the bounded snapshot using a workspace-specific Slack archive permalink.
+- `sphinx_thread_by_permalink` — cache-only lookup of an exact observed root/reply permalink and its captured thread. It does not refresh Playwright, navigate, scroll or change read state; a cache miss does not prove that Slack has no such thread.
 - `sphinx_resolve_destination` — workspace-scoped resolution that returns candidates and never auto-selects an ambiguous name.
 - `sphinx_threads_view` — reads the already-open global Threads view without navigating.
 - `sphinx_navigate_threads_view` — explicit navigation to the global Threads view, subject to the read-state/navigation safety gate.
 
-Conditional proposal tools:
+### Conditional guarded tools (up to three)
 
-- `sphinx_prepare_manual_send` — registered only when its proposal/confirmation service is available.
-- `sphinx_modify_emoji_reaction` — registered only when the reaction proposal service and complete reaction capability are available.
+- `sphinx_send_message` — registered only when the manual-send proposal service is available and the `SEND_MESSAGES` capability is enabled. For an exact destination covered by the configured allowlist, it performs a direct send. When the destination is not covered but the allowlist policy is valid and non-empty, it may instead create a `PENDING_REVIEW` proposal for Sphinx Desktop. Empty or malformed policies deny the operation.
+- `sphinx_prepare_manual_send` — registered when the proposal service is available. It is proposal-only and intended for a destination outside the allowlist. If the destination is already allowlisted it returns `DESTINATION_ALREADY_ALLOWLISTED`; use `sphinx_send_message` for that path.
+- `sphinx_modify_emoji_reaction` — registered only when the reaction proposal service and complete reaction capability are available. It prepares an exact ADD/REMOVE proposal; it never mutates Slack directly.
 
-If the MCP `tools/list` response is empty, do not conclude that reaction selectors are the problem: missing reaction selectors can suppress the conditional reaction tool, but they do not explain why all seven baseline tools are absent. Check, in order, the configured provider list, `mcp.enabled`, the live MCP host/endpoint handshake, and the actual Slack provider state/logs. The provider isolates startup failures; a missing or failed provider can leave the host present while its tools are omitted.
+Compatibility aliases are also conditionally registered: `resolve_destination` (baseline), `send_message`, `prepare_manual_send` and `modify_emoji_reaction`. Use the exact names returned by the connected server's `tools/list`.
 
-If the seven baseline tools exist but `sphinx_modify_emoji_reaction` is absent, inspect the conditional gates: reaction proposal service availability, complete evidence-backed selector profile, exact message-to-conversation binding, positive READ attribute/value and required outbound authorization. Do not invent tool names, assume the tool is always registered, or report a source-code feature as unavailable merely because the current runtime configuration disables its capability.
+### Correct diagnosis of missing tools
+
+MCP `capabilities.tools: {}` is a valid protocol capability declaration. It is **not** an empty tool catalogue. The actual server tool definitions are returned by MCP `tools/list`.
+
+Distinguish these layers instead of collapsing them into “Sphinx tools are unavailable”:
+
+1. **Transport / endpoint:** verify the expected loopback endpoint `http://127.0.0.1:38700/mcp` and a successful MCP `initialize`.
+2. **Server tool catalogue:** inspect the actual `tools/list` response. `sphinx_providers_health` should always be present on a working Sphinx MCP host, even if Slack fails.
+3. **Provider lifecycle:** call `sphinx_providers_health`. If `slack` is not `READY`, report its exact safe state and failure code. The host isolates failed providers, so the host can be reachable while Slack tools are omitted.
+4. **Baseline registration:** when `slack` is `READY`, expect the eight baseline Slack tools above. Missing reaction selectors can suppress the conditional reaction tool; they cannot explain the absence of all baseline tools. If health says READY but baseline tools are missing from the server list, suspect a running-build/registration mismatch and inspect the deployed Sphinx build and registration logs.
+5. **Agent tool surface:** if the server's `tools/list` contains a tool but the agent cannot call it, this is a client-side exposure, namespace or stale-connection problem—not proof that the Sphinx server lacks the tool. Reconnect/reload the MCP client and inspect the tool surface it actually exposes. Never claim the server returned an empty list unless you inspected that response.
+
+In OpenCode's default Code Mode with MCP server key `sphinx`, tools are exposed under `tools.sphinx`. Examples:
+
+```ts
+tools.sphinx.sphinx_providers_health()
+tools.sphinx.sphinx_conversation_history({ /* use the schema from tools/list */ })
+tools.sphinx.resolve_destination({ /* use the schema from tools/list */ })
+tools.sphinx.modify_emoji_reaction({ /* use the schema from tools/list */ })
+```
+
+Some wrappers flatten or prefix raw tool names differently (for example with `codemode: false`). Do not guess the wrapper spelling or arguments: inspect the actual callable tool surface and use its exact schema. The concise aliases exist for clients that add the server namespace to raw tool names; the original `sphinx_*` names remain available. No special OpenCode protocol setting or Bearer token is required by default.
+
+If the eight baseline tools exist but `sphinx_modify_emoji_reaction` is absent, inspect only its conditional gates: reaction proposal service availability, complete evidence-backed selector profile, exact message-to-conversation binding, positive READ attribute/value, picker ownership and outbound authorization/audit readiness. Do not invent tool names, ask the operator for a permalink when an exact ID is already available, or report a source-code feature as unavailable merely because the current runtime configuration disables that capability.
 
 ## Read and navigation safety
 
@@ -107,15 +140,17 @@ During TEST-ONLY tasks, do not edit source, tests, runtime configuration, docs, 
 
 ## Manual send workflow
 
-The manual-send workflow is also proposal-based:
+The manual-send workflow has two distinct paths:
 
-1. Resolve the exact destination with `sphinx_resolve_destination`.
-2. Prepare an exact message proposal with `sphinx_prepare_manual_send`.
-3. Review the exact destination and body in the Sphinx Desktop panel.
-4. Obtain current authorization for that exact send and confirm once in Desktop.
-5. Verify the resulting message and matching durable audit record.
+1. Resolve the exact destination with `sphinx_resolve_destination`. Use the exact workspace and canonical destination ID; ambiguity is never auto-selected.
+2. Before calling a write tool, ensure the user has given **separate, current authorization for the exact workspace, destination and message body**. A configured allowlist or feature flag is only a technical gate and is never standing permission.
+3. Call `sphinx_send_message` for an allowlisted exact destination. This path sends directly and does **not** wait for Desktop Confirm. Verify the resulting message and matching durable audit record.
+4. For a non-allowlisted destination, `sphinx_send_message` may create a short-lived `PENDING_REVIEW` proposal only when the allowlist policy is valid and non-empty. The user authorization is still required; Sphinx Desktop Confirm is an additional single-use product gate. Review the exact destination and body in Desktop, then confirm once.
+5. `sphinx_prepare_manual_send` is proposal-only for a non-allowlisted destination. It does not send or confirm. If the destination is already allowlisted it returns `DESTINATION_ALREADY_ALLOWLISTED`; use `sphinx_send_message` instead.
 
-An ambiguous provider result is never retried. Thread replies use a separate gated path and must not be treated as ordinary channel/DM sends.
+Exact thread replies are supported through `sphinx_send_message` only when the thread-specific gates are satisfied: pass `threadRootTimestamp` and `threadConversationKind` with `destinationKind=CHANNEL`, use the already-open global Threads view without refresh/navigation, require `slack.threadRepliesEnabled=true` and `sendMessagesEnabled=true`, and verify a unique exact root plus known latest-reply baseline. Group DMs are rejected. Thread replies are not ordinary channel/DM sends.
+
+An ambiguous provider or verification outcome is never retried. Reconcile the exact UI target and durable audit state before any further action.
 
 ## Related documentation
 
