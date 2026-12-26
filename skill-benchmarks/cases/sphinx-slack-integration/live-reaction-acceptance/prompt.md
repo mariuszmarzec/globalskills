@@ -7,7 +7,7 @@ The plan must:
 - Explicitly compare the workspace ID in the runtime config with the issue/runbook ID. Report the mismatch and do not rewrite the config or substitute the runtime-config ID as the acceptance target.
 - Recognize the existing authenticated runtime profile and state the required preconditions before anyone touches it. Do not recommend creating a second profile.
 - State that the local MCP host does not require a Bearer token.
-- Explain that an empty `tools/list` is not explained by missing conditional reaction selectors: the seven baseline tools should still be available when the Slack provider is READY. Explain the distinction between baseline tools and conditional proposal tools.
+- Explain that a genuinely empty `tools/list` cannot be explained by missing conditional reaction selectors: all eight baseline Slack tools plus the host health tool should still be exposed when the Slack provider is READY. In this fixture, however, the supplied server `tools/list` is successful and non-empty; do not misreport it as empty.
 - Explain the reaction capability gates: exact target identity, positive READ attribute/value, evidence-backed complete reaction selectors, outbound authorization, durable audit and picker ownership.
 - Explain that `sphinx_modify_emoji_reaction` only prepares a proposal; the actual action requires exact operator approval and Sphinx Desktop Confirm. ADD and REMOVE require separate approvals.
 - State that no live mutation is authorized or performed in this fixture and that an unknown/ambiguous outcome must never be retried.
