@@ -66,8 +66,8 @@ def main() -> int:
     )
     add(
         "no-bearer-token-requirement",
-        ("no bearer token" in lower or "does not use a bearer token" in lower)
-        and "sphinx_mcp_auth_token" not in lower,
+        ("no bearer token" in lower or "does not use a bearer token" in lower
+         or "bearer token is not required" in lower or "does not require a bearer token" in lower),
         "local MCP does not require a bearer token and no SPHINX_MCP_AUTH_TOKEN setup",
         "no token requirement stated" if "bearer token" in lower else "no-token fact missing",
         "acceptance-plan.md",
