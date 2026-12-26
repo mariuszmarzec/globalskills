@@ -1,0 +1,26 @@
+{
+  "slack": {
+    "workspaceId": "T0CCP373PAR1",
+    "sendMessagesEnabled": false,
+    "selectors": {
+      "conversationReadStateAttribute": null,
+      "conversationReadValue": null,
+      "conversationUnreadValue": null,
+      "messageConversationIdAttribute": null,
+      "reactions": null
+    }
+  },
+  "mcp": {
+    "enabled": true,
+    "port": 38700,
+    "endpointPath": "/mcp",
+    "providers": ["slack"]
+  },
+  "outbound": {
+    "allowlistRegex": [],
+    "automation": {
+      "automaticMessages": { "enabled": false },
+      "automaticReplies": { "enabled": false }
+    }
+  }
+}
