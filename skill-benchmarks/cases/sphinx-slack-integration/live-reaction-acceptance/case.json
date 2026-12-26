@@ -1,0 +1,7 @@
+{
+  "id": "live-reaction-acceptance",
+  "skill": "sphinx-slack-integration",
+  "fixture": "fixture",
+  "prompt": "prompt.md",
+  "verifier": "verify.py"
+}

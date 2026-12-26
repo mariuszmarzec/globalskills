@@ -143,7 +143,7 @@ scenario only; it is not a universal quality score. The
 `skill-authoring-tdd` meta-skill is excluded from this generic runner because
 its purpose is to define how these evaluation cases are created and interpreted.
 
-The Sphinx Slack integration has a focused `name-allowlist-config` case. It verifies that a workspace- and kind-scoped name regex is added separately from canonical-ID rules, and that manual and automatic send switches remain disabled. Run it with the same `--mode both` workflow; the deterministic verifier does not contact Slack.
+The Sphinx Slack integration has two focused cases. `name-allowlist-config` verifies that workspace- and kind-scoped name rules remain separate from canonical-ID rules and that send switches stay disabled. `live-reaction-acceptance` verifies that the agent follows the active Sphinx Lab scope, preserves the existing runtime profile, diagnoses an empty MCP tool list at the correct layer, and keeps reaction preparation separate from separately approved Desktop-confirmed ADD/REMOVE. Both cases use deterministic fixtures and never contact Slack.
 
 ## Exclusions
 

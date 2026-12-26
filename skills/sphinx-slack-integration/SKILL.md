@@ -1,239 +1,132 @@
 ---
 name: sphinx-slack-integration
-description: Use when connecting AI agents to Sphinx MCP tools, configuring safe Slack outbound authorization, resolving destinations, or preparing operator-confirmed messages. Sphinx is a Playwright-based Slack triage assistant.
+description: Use when connecting agents to Sphinx Slack MCP, diagnosing missing Sphinx tools, reading Slack conversations, configuring safe outbound authorization, or preparing operator-confirmed message and emoji-reaction operations.
 ---
 
 # Sphinx Slack Integration
 
-## Purpose
+## Purpose and source of truth
 
-Use this skill when an AI agent needs to interact with Slack through Sphinx's MCP tools. Sphinx provides a local-first Slack communication triage assistant with Playwright-based browser automation.
+Use this skill for Slack work performed through the local Sphinx application and its MCP provider. Sphinx is a Playwright-based, local-first Slack triage assistant; it is not a direct Slack API client.
 
-## Prerequisites
+Use the current Sphinx repository documentation as the authority for implementation details:
 
-Before using Sphinx MCP tools, ensure:
+- [Sphinx README](https://github.com/mariuszmarzec/sphinx/blob/main/README.md)
+- [Slack MCP workflows](https://github.com/mariuszmarzec/sphinx/blob/main/docs/slack-mcp-workflows.md)
+- [Emoji reaction acceptance mapping](https://github.com/mariuszmarzec/sphinx/blob/main/docs/slack-emoji-reactions-acceptance.md)
+- [Live Slack E2E runbook](https://github.com/mariuszmarzec/sphinx/blob/main/docs/live-slack-e2e-runbook.md)
 
-1. **Sphinx is installed and configured** - See [Sphinx README](https://github.com/mariuszmarzec/sphinx) for installation
-2. **MCP is enabled** - Set `"mcp.enabled": true` in `~/.config/sphinx/sphinx.json`
-3. **Authentication token** - Set `SPHINX_MCP_AUTH_TOKEN` environment variable (minimum 32 printable ASCII characters)
+The README and workflow document describe the current product contract. An active issue or explicit operator instruction controls the exact task scope, target IDs and permitted operations. Do not substitute workspace or conversation IDs from another configuration. If the task, issue and running configuration disagree, report the exact mismatch; do not silently rewrite the config or ask the operator to choose between targets that the active issue already fixes.
 
-## Configuration
-
-Sphinx configuration is stored at:
-- **Linux/WSL**: `~/.config/sphinx/sphinx.json`
-- **Windows**: `%LOCALAPPDATA%\Sphinx\sphinx.json`
-
-Default MCP settings:
-```json
-{
-  "mcp": {
-    "enabled": true,
-    "port": 38700,
-    "endpointPath": "/mcp",
-    "maxSessions": 128,
-    "sessionIdleTimeoutMillis": 1800000,
-    "maxRequestBodySize": 1048576,
-    "providers": ["slack"]
-  }
-}
-```
-
-## Outbound Authorization and Name Regex
-
-Sphinx outbound authorization is fail-closed. Keep name-based matching separate from canonical-ID authorization:
-
-- `outbound.allowlistRegex` matches the complete canonical destination address only, for example `slack://T0123456789/channel/C0123456789` or `slack://T0123456789/user/U0123456789`. It does **not** match channel names or usernames.
-- The optional `outbound.slackNameAllowlist` is a separate, typed Slack-only selector. It is supported only by a Sphinx build containing the name-allowlist implementation (PR [#290](https://github.com/mariuszmarzec/sphinx/pull/290), once merged/released). Older installed builds do not gain this capability merely because the JSON field is present. Verify the installed Sphinx version before relying on name rules.
-
-Example channel rule:
-
-```json
-{
-  "slack": {
-    "workspaceId": "T0123456789"
-  },
-  "outbound": {
-    "allowlistRegex": [],
-    "slackNameAllowlist": [
-      {
-        "workspaceId": "T0123456789",
-        "destinationKind": "CHANNEL",
-        "regex": "^ventures-engineer-.*$"
-      }
-    ]
-  }
-}
-```
-
-Rules are RE2/J regular expressions with full-match semantics. Each rule is bound to one exact Slack workspace and one `destinationKind`:
-
-- `CHANNEL` matches the provider-resolved channel name with a leading `#` removed. For example, `^ventures-engineer-.*---
-name: sphinx-slack-integration
-description: Use when connecting AI agents to Sphinx MCP tools, configuring safe Slack outbound authorization, resolving destinations, or preparing operator-confirmed messages. Sphinx is a Playwright-based Slack triage assistant.
----
-
-# Sphinx Slack Integration
-
-## Purpose
-
-Use this skill when an AI agent needs to interact with Slack through Sphinx's MCP tools. Sphinx provides a local-first Slack communication triage assistant with Playwright-based browser automation.
-
-## Prerequisites
-
-Before using Sphinx MCP tools, ensure:
-
-1. **Sphinx is installed and configured** - See [Sphinx README](https://github.com/mariuszmarzec/sphinx) for installation
-2. **MCP is enabled** - Set `"mcp.enabled": true` in `~/.config/sphinx/sphinx.json`
-3. **Authentication token** - Set `SPHINX_MCP_AUTH_TOKEN` environment variable (minimum 32 printable ASCII characters)
-
-## Configuration
+## Prerequisites and MCP connection
 
 Sphinx configuration is stored at:
-- **Linux/WSL**: `~/.config/sphinx/sphinx.json`
-- **Windows**: `%LOCALAPPDATA%\Sphinx\sphinx.json`
 
-Default MCP settings:
-```json
-{
-  "mcp": {
-    "enabled": true,
-    "port": 38700,
-    "endpointPath": "/mcp",
-    "maxSessions": 128,
-    "sessionIdleTimeoutMillis": 1800000,
-    "maxRequestBodySize": 1048576,
-    "providers": ["slack"]
-  }
-}
-```
+- Linux/WSL: `~/.config/sphinx/sphinx.json`
+- Windows: `%LOCALAPPDATA%\Sphinx\sphinx.json`
 
- matches `ventures-engineer-android`, but not `other-ventures-engineer-android`.
-- `USER` matches the provider-resolved Slack username/handle only. A display name is never a fallback and must not be used as an authorization identity.
-- A rule cannot authorize another workspace, destination kind, or provider.
-- Name matching is only a selection shortcut. Sphinx still resolves and authorizes the canonical opaque workspace/destination IDs; proposals, audit records and provider operations remain ID-bound.
-- The active Slack UI rechecks the exact open destination and the name/handle used for the match immediately before the single send click. Missing, stale, changed or ambiguous evidence denies the operation.
-- User-name rules additionally require evidence-backed `slack.selectors.senderUsernameSelector` and `slack.selectors.directMessagePeerUsernameSelector` values. Obtain these from the real Slack DOM for the target workspace; never guess selectors. If either is missing or ambiguous, the user-name rule cannot authorize a send.
+Enable the local MCP host with `mcp.enabled=true` and include `"slack"` in `mcp.providers`. The default endpoint is `http://127.0.0.1:38700/mcp`. The host is loopback-only and does **not** use a Bearer token. Do not ask the operator to create, retrieve or configure `SPHINX_MCP_AUTH_TOKEN`.
 
-**Default-deny still applies.** Both `allowlistRegex` and `slackNameAllowlist` empty means no outbound destination is authorized. Every rule in both collections is validated as one policy snapshot: a malformed rule invalidates the entire policy; Sphinx must not apply only the valid subset. Preserve exact-ID rules if adding name rules; do not rewrite channel names into canonical address strings or put name patterns into `allowlistRegex`.
+Do not assume the MCP service is ready merely because the configuration file exists. Verify that the actual Sphinx Desktop/runtime process is running, the local endpoint completes MCP `initialize` and `tools/list`, and the Slack provider reports a ready state. Configuration edits require the relevant runtime restart before claiming that the running process has loaded them.
 
-Adding an allowlist rule does not enable sending. `slack.sendMessagesEnabled`, `outbound.automation.automaticMessages.enabled`, and `outbound.automation.automaticReplies.enabled` are separate controls and remain disabled unless the operator explicitly enables each capability. Manual sends still require the Sphinx desktop Confirm action. Never send a message as a test of authorization.
+## Tool discovery and an empty tool list
 
-## Available MCP Tools
+The current Slack provider exposes seven baseline tools and up to two conditional proposal tools.
 
-Sphinx exposes the following MCP tools through its `slack` provider:
+Baseline tools:
 
-### Reading messages and threads
+- `sphinx_recent_messages` — bounded recent-message reads from the configured workspace.
+- `sphinx_unread_conversations` — passive inspection of explicit UNREAD states in the already-visible sidebar.
+- `sphinx_conversation_history` — bounded history for an exact conversation ID and kind.
+- `sphinx_message_by_permalink` — exact lookup in the bounded snapshot using a workspace-specific Slack archive permalink.
+- `sphinx_resolve_destination` — workspace-scoped resolution that returns candidates and never auto-selects an ambiguous name.
+- `sphinx_threads_view` — reads the already-open global Threads view without navigating.
+- `sphinx_navigate_threads_view` — explicit navigation to the global Threads view, subject to the read-state/navigation safety gate.
 
-- **sphinx_recent_messages** — Read recent messages from DMs, group DMs, direct mentions, and qualifying @here candidates. Supports `since`, `limit`, `cursor`, `unreadOnly`, `conversationId`, `conversationKind`, `providerId`, and `refresh` parameters.
+Conditional proposal tools:
 
-- **sphinx_conversation_history** — Read bounded message history for a specific conversation. Requires `conversationId` and `conversationKind` (DM, GROUP_DM, or CHANNEL). Supports `limit`, `cursor`, `direction`, `refresh`, and `includeThreadContext`.
+- `sphinx_prepare_manual_send` — registered only when its proposal/confirmation service is available.
+- `sphinx_modify_emoji_reaction` — registered only when the reaction proposal service and complete reaction capability are available.
 
-- **sphinx_message_by_permalink** — Read a specific message by its Slack archive permalink. Requires exact workspace-specific hostname (not `app.slack.com`).
+If the MCP `tools/list` response is empty, do not conclude that reaction selectors are the problem: missing reaction selectors can suppress the conditional reaction tool, but they do not explain why all seven baseline tools are absent. Check, in order, the configured provider list, `mcp.enabled`, the live MCP host/endpoint handshake, and the actual Slack provider state/logs. The provider isolates startup failures; a missing or failed provider can leave the host present while its tools are omitted.
 
-- **sphinx_threads_view** — Read the currently open global Threads view from Slack's left sidebar. **Read-only operation** - does not navigate or click.
+If the seven baseline tools exist but `sphinx_modify_emoji_reaction` is absent, inspect the conditional gates: reaction proposal service availability, complete evidence-backed selector profile, exact message-to-conversation binding, positive READ attribute/value and required outbound authorization. Do not invent tool names, assume the tool is always registered, or report a source-code feature as unavailable merely because the current runtime configuration disables its capability.
 
-- **sphinx_navigate_threads_view** — Navigate to the global Threads view. May affect read state; blocked by default unless `slack.leaveUnseenMessagesUnreadPreferenceConfirmed=true`.
+## Read and navigation safety
 
-### Destination resolution and sending
+- Treat IDs as canonical identity. Names are for candidate discovery only; ambiguous results must remain ambiguous.
+- `refresh=true` can scan/navigate Slack and may affect read state. Use `refresh=false` when a cached result is sufficient, while reporting that it may be stale.
+- Never infer READ/UNREAD from typography, boldness, color, generic badges or the absence of an unread marker. Missing, stale, conflicting or unrecognized evidence is UNKNOWN.
+- Navigation is subject to the configured leave-unseen preference and positive READ gates. The preference is best-effort, not a guarantee.
+- `sphinx_threads_view` reads only the already-open Threads view; `sphinx_navigate_threads_view` is a separate navigation action.
 
-- **sphinx_resolve_destination** — Resolve a workspace-scoped user/channel name to exact IDs. Returns candidates; never auto-selects. Supports `destinationKind` (USER or CHANNEL), `query`, `limit`, and `refresh`.
+Conversation kinds are `CHANNEL`, `DM` and `GROUP_DM`. A group DM is not an individual user. Do not resolve a group conversation to one participant or use a USER name rule to authorize a group DM.
 
-- **sphinx_prepare_manual_send** — Prepare a message for operator review in the Sphinx desktop UI. Does not send directly. Requires `destinationKind`, `destinationId`, `body`, and `requestId`.
+## Outbound authorization
 
-- **sphinx_unread_conversations** — List conversations with explicit unread state from the Slack sidebar. Inspects only the visible sidebar.
+Sphinx uses fail-closed authorization:
 
-## Tool Annotations
+- `outbound.allowlistRegex` matches the full canonical destination, for example `slack://<workspace-id>/channel/<channel-id>` or `slack://<workspace-id>/user/<user-id>`.
+- `outbound.slackNameAllowlist` is a separate typed, workspace-scoped selector for provider-resolved channel names or Slack usernames. It does not replace canonical IDs in proposals, audit records or provider calls.
+- Name matching uses RE2/J full-match semantics. `CHANNEL` rules match a normalized channel name; `USER` rules match a provider-resolved username/handle, never a display name.
+- Group DMs cannot be authorized as individual users. Use the exact canonical conversation-ID authorization where supported.
+- An empty or missing allowlist denies outbound operations. Malformed rules invalidate the complete policy snapshot; do not apply only the valid subset.
+- A config flag or allowlist is a technical gate, not operator permission.
 
-Two annotation types are used:
+Automatic messages, automatic replies, manual sends, thread replies and emoji reactions are separate capabilities. Keep automatic features and manual sending disabled unless the operator has explicitly configured and authorized the exact workflow. Do not enable a broad allowlist or use a send as a test of authorization.
 
-1. **READ_ONLY_ANNOTATIONS** - For `sphinx_threads_view` and `sphinx_unread_conversations`:
-   - `readOnlyHint: true`
-   - `destructiveHint: false`
-   - `idempotentHint: true`
+## Emoji reactions: prepare, review, confirm
 
-2. **LIVE_SCAN_ANNOTATIONS** - For tools that may navigate the browser:
-   - `readOnlyHint: false`
-   - `destructiveHint: true`
-   - `idempotentHint: false`
+`sphinx_modify_emoji_reaction` is a **prepare-only** MCP operation. It accepts an exact workspace identity, nested message/conversation identity (including conversation kind), emoji, ADD/REMOVE action and unique request ID. It creates a durable proposal. The MCP call does not navigate Slack, open the picker, click a reaction or mutate the workspace.
 
-Read/write tools require positive READ evidence and `slack.leaveUnseenMessagesUnreadPreferenceConfirmed=true` when navigating between conversations.
+The operator reviews the exact workspace, conversation, message, emoji and action in Sphinx Desktop. Only the single-use Desktop Confirm path invokes the provider operation. The final provider action revalidates exact target identity, positive READ state, selector ownership, outbound authorization and durable audit. A proposal, allowlist, broad historical authorization or Desktop panel visibility is not itself permission to write.
 
-## Conversation Kinds
+Each live ADD and each live REMOVE requires separate, current operator approval for that exact workspace, conversation, message and emoji. ADD approval never authorizes REMOVE. If the provider outcome is ambiguous or the durable proposal is `CONFIRMING`, do not retry it; inspect the exact UI target and audit state first. No blind toggling is permitted.
 
-- `DM` — Direct message (1:1)
-- `GROUP_DM` — Group direct message
-- `CHANNEL` — Public or private channel
+The conditional reaction capability requires all of the following:
 
-## Usage Examples
+- A complete evidence-backed `slack.selectors.reactions` profile: unique message container, reaction region (including when there are no chips), reaction button and emoji attribute, operator-owned state selector/value strategy, Add reaction control, picker root, picker emoji item and emoji attribute.
+- Exact message-to-conversation binding through `messageConversationIdAttribute`.
+- Positive READ evidence through `conversationReadStateAttribute` and its exact `conversationReadValue`. `conversationUnreadValue` is optional; without it, every non-READ or missing value remains UNKNOWN and is blocked.
+- A complete picker ownership mode. `EXPLICIT_TARGET_ATTRIBUTES` requires both picker message and conversation owner attributes. `CAUSAL_SINGLETON` is an opt-in alternative only when live evidence proves there was no visible picker before the target message's Add reaction click, exactly one picker appeared afterwards, and the same DOM node remains immediately before the emoji click.
+- A non-empty, narrowly scoped outbound authorization rule and durable audit support.
 
-### Check unread conversations
-```
-Tool: sphinx_unread_conversations
-Parameters: { "workspaceId": "T0123456789" }
-```
+Capture selector values from the actual Slack DOM. Do not use mock selectors, infer values from screenshots, or use the thread-pane capture as a reaction-picker capture. The default/example config intentionally leaves live READ and reaction selectors unset, so the reaction tool may be absent until the complete profile is captured and loaded by the running Desktop process.
 
-### Get recent messages
-```
-Tool: sphinx_recent_messages
-Parameters: { 
-  "workspaceId": "T0123456789",
-  "unreadOnly": true,
-  "limit": 10
-}
-```
+For an ADD, the UI opens the picker and selects the emoji (two clicks). For a REMOVE, the UI clicks the operator-owned reaction chip once. An already-satisfied state is a no-op with zero clicks. A uniquely observed reaction region is required even when empty; an absent or ambiguous region is UNKNOWN, not proof that the operator has no reaction.
 
-### Resolve a destination
-```
-Tool: sphinx_resolve_destination
-Parameters: {
-  "workspaceId": "T0123456789",
-  "destinationKind": "USER",
-  "query": "john.doe"
-}
-```
+## Live Sphinx Lab acceptance and browser profiles
 
-### Prepare a manual send
-```
-Tool: sphinx_prepare_manual_send
-Parameters: {
-  "workspaceId": "T0123456789",
-  "destinationKind": "USER",
-  "destinationId": "U0123456789",
-  "body": "Hello! Here's my response.",
-  "requestId": "unique-idempotency-key"
-}
-```
+For Sphinx Lab acceptance, use the exact workspace, conversation, target message and operation stated by the active Sphinx issue/runbook. The current fixture documented in the Sphinx live E2E runbook uses workspace `T0CJ373PAR1` and the already-existing Group DM `C0D14PH3BG8`; do not create another group. These are test-fixture identifiers, not blanket permission to mutate Slack. The active issue remains the authority if the fixture changes.
 
-## Safety Considerations
+For the 2026-12-26 continuation, the existing authenticated Sphinx runtime profile is `~/.local/share/sphinx/playwright-slack-profile`. Before attaching to or launching against it, prove that the previous worker is stopped and no other process uses the profile. If ownership cannot be proven, stop; do not create a second profile to work around the blocker. Preserve the profile and never export, inspect or modify its cookies, tokens, local storage or browser storage. The crawler and passive inventory tools use their own purpose-specific profiles; those paths are not substitutes for the runtime profile.
 
-1. **Live scans may affect read state** - Tools that use `refresh=true` (default) may navigate between conversations
-2. **Read state requires verification** - `unreadOnly=true` requires explicit read-state selector configuration
-3. **Navigation is gated** - Tools that navigate require `slack.leaveUnseenMessagesUnreadPreferenceConfirmed=true`
-4. **No automatic sending** - `sphinx_prepare_manual_send` only creates a proposal; the desktop UI confirms sends
-5. **Allowlist required for sending** - Outbound messages require `outbound.allowlistRegex` configuration
+A read-only capture can prove UI structure, not live mutation. In particular, the existing `:100:` chip on `C0CK3QVB8AC / 1794935682.674949` is pre-existing evidence from the Dec 24 capture; it does not prove that Sphinx performed ADD. Do not use that already-reacted message/emoji pair as proof of a new ADD. Use one clearly disposable synthetic message and record the exact before/after state plus matching provider/audit evidence.
 
-## Manual Send Workflow
+During TEST-ONLY tasks, do not edit source, tests, runtime configuration, docs, branches or commits. If selectors, READ state, profile ownership or tool registration cannot be proven, report the exact first blocker and stop that test path. Do not turn a test task into an implementation/configuration task.
 
-The sending workflow is separated into phases:
+## Manual send workflow
 
-1. **Resolve destination** - Use `sphinx_resolve_destination` to get exact user/channel ID
-2. **Prepare proposal** - Use `sphinx_prepare_manual_send` with exact destination ID and body
-3. **Desktop review** - The Sphinx UI shows the proposal; operator clicks Confirm/Cancel
-4. **Send** - The desktop UI handles the actual browser click
+The manual-send workflow is also proposal-based:
 
-## Related Files
+1. Resolve the exact destination with `sphinx_resolve_destination`.
+2. Prepare an exact message proposal with `sphinx_prepare_manual_send`.
+3. Review the exact destination and body in the Sphinx Desktop panel.
+4. Obtain current authorization for that exact send and confirm once in Desktop.
+5. Verify the resulting message and matching durable audit record.
 
-- Configuration: `~/.config/sphinx/sphinx.json`
-- Sphinx README: `/home/marzec/sphinx-tmp/README.md`
-- MCP workflows: `/home/marzec/sphinx-tmp/docs/slack-mcp-workflows.md`
-- Local MCP host: `/home/marzec/sphinx-tmp/infrastructure/mcp/src/main/kotlin/dev/mariusz/sphinx/mcp/LocalMcpHost.kt`
+An ambiguous provider result is never retried. Thread replies use a separate gated path and must not be treated as ordinary channel/DM sends.
 
-## Important: Update Requirement
+## Related documentation
 
-**After pushing changes to the globalskills repository master branch, you MUST run `globalskills update` locally** to sync the new skill to your runtime environment. This ensures the skill is available in OpenCode, GitHub Copilot, Claude Code, and Manul.
+Use the Sphinx links in [Source of truth](#source-of-truth) rather than machine-specific checkout paths. The detailed configuration, current registration conditions, reaction acceptance criteria and live test steps are maintained in the linked Sphinx repository.
+
+## Updating the local skill copy
+
+After merging an update to the Globalskills `master` branch, synchronize the installed resources:
 
 ```bash
 globalskills update
 ```
 
-Failure to run this command will mean the skill is not available in your agent environments.
+This updates managed skill copies for OpenCode, GitHub Copilot, Claude Code and Manul. Do not claim that a pushed Globalskills change is available in local agent runtimes until the update has completed.
