@@ -118,8 +118,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y jq sqlite3 util-linux gh
-      - name: Run benchmark framework unit tests
-        run: python3 -m unittest discover -s skill-benchmarks/tests -v
+      - name: Run benchmark framework tests and Sphinx verifier syntax check
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s skill-benchmarks/tests -v
+          python3 -m py_compile skill-benchmarks/cases/sphinx-slack-integration/live-reaction-acceptance/verify.py
       - name: Validate shell syntax
         shell: bash
         run: |

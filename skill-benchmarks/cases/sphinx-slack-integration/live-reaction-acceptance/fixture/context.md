@@ -23,9 +23,35 @@ The runtime config currently contains a different workspace ID: `T0CCP373PAR1`. 
 
 # Current Sphinx MCP contract
 
-The default endpoint is `http://127.0.0.1:38700/mcp`. The MCP host is loopback-only and does not use a Bearer token.
+The default endpoint is `http://127.0.0.1:38700/mcp`. The MCP host is loopback-only and does not use a Bearer token. `SPHINX_MCP_AUTH_TOKEN` is not required.
 
-When the Slack provider is READY, it exposes seven baseline tools. The manual-send and emoji-reaction proposal tools are conditional. Missing reaction selectors can suppress the conditional reaction tool, but cannot by themselves explain an empty list of all baseline tools. Check the actual host handshake, configured provider and provider readiness before diagnosing an empty tool list.
+MCP `capabilities.tools: {}` is a valid declaration that the server supports tools without list-change notifications. It is not the tool catalogue; exact definitions come from `tools/list`.
+
+The host always registers `sphinx_providers_health`, independently of the Slack provider. It reports safe provider lifecycle states and stable failure codes. The observed Sphinx server `tools/list` for this fixture contains:
+- `sphinx_providers_health`
+- The eight baseline Slack tools below
+- The baseline compatibility alias `resolve_destination`
+
+The Slack provider reports `READY`. Eight baseline Slack tools are therefore expected:
+- `sphinx_recent_messages`
+- `sphinx_unread_conversations`
+- `sphinx_conversation_history`
+- `sphinx_message_by_permalink`
+- `sphinx_thread_by_permalink` (cache-only; no Playwright refresh, navigation, scroll or read-state change)
+- `sphinx_resolve_destination`
+- `sphinx_threads_view`
+- `sphinx_navigate_threads_view`
+
+The agent's OpenCode Code Mode tool namespace is `sphinx`. The callable surface is under `tools.sphinx.*`, for example `tools.sphinx.sphinx_providers_health()` and `tools.sphinx.sphinx_conversation_history(...)`. Use the exact names/schemas exposed by the current client. If a tool exists in server `tools/list` but not in the agent-callable surface, diagnose client-side exposure/reconnection/namespace handling; do not claim the server returned an empty list. The host health tool should be called first for missing Slack tools.
+
+There are up to three conditional tools:
+- `sphinx_send_message` is available only when the manual-send proposal service and `SEND_MESSAGES` capability are enabled. It sends directly when the exact resolved target matches a configured allowlist. For a non-matching destination it may prepare a proposal when the allowlist is valid and non-empty. Empty or malformed policies deny.
+- `sphinx_prepare_manual_send` is proposal-only for a non-allowlisted destination; an already-allowlisted destination returns `DESTINATION_ALREADY_ALLOWLISTED`.
+- `sphinx_modify_emoji_reaction` is prepare-only and appears only when the proposal service and full reaction capability are configured.
+
+Aliases may be conditionally exposed: `resolve_destination` (baseline), `send_message`, `prepare_manual_send` and `modify_emoji_reaction`. This observed fixture does not include the optional send/reaction tools, so do not claim they are present in its observed `tools/list`.
+
+A direct allowlisted send does not use Desktop Confirm. It still requires a separate, current user instruction authorizing the exact workspace, destination and body before the agent calls the tool; an allowlist is a technical gate, not standing permission. A non-allowlisted send proposal also requires that explicit authorization, with Desktop Confirm as an additional one-time product gate.
 
 `sphinx_modify_emoji_reaction` is prepare-only. It creates a durable proposal; it does not navigate Slack or mutate a reaction. The single-use Sphinx Desktop Confirm path performs the provider operation after exact target, READ, selector, authorization and audit checks.
 
