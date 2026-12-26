@@ -23,7 +23,7 @@ The README and workflow document describe the current product contract. An activ
 Sphinx configuration is stored at:
 
 - Linux/WSL: `~/.config/sphinx/sphinx.json`
-- Windows: `%LOCALAPPDATA%\\Sphinx\\sphinx.json`
+- Windows: `%LOCALAPPDATA%\Sphinx\sphinx.json`
 
 Enable the local MCP host with `mcp.enabled=true` and include `"slack"` in `mcp.providers`. The default endpoint is `http://127.0.0.1:38700/mcp`. The host is loopback-only and does **not** use a Bearer token. Do not ask the operator to create, retrieve or configure `SPHINX_MCP_AUTH_TOKEN`.
 
