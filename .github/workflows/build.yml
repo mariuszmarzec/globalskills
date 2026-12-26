@@ -118,8 +118,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y jq sqlite3 util-linux gh
-      - name: Run benchmark framework unit tests
-        run: python3 -m unittest discover -s skill-benchmarks/tests -v
+      - name: Run benchmark framework and skill coverage validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s skill-benchmarks/tests -v
+          python3 skill-benchmarks/benchmark.py validate
+          while IFS= read -r -d '' verifier; do
+            python3 -m py_compile "$verifier"
+          done < <(find skill-benchmarks/cases -type f -name 'verify.py' -print0)
       - name: Validate shell syntax
         shell: bash
         run: |
