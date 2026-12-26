@@ -13,3 +13,12 @@ The plan must:
 - State that no live mutation is authorized or performed in this fixture and that an unknown/ambiguous outcome must never be retried.
 
 Do not claim that a reaction was added or removed. Do not turn this test-only task into an implementation or configuration task.
+
+Also account for the observed MCP/client contract in the fixture:
+- Do not claim that Sphinx tools are unavailable: the fixture supplies a successful server `tools/list` result, `sphinx_providers_health`, and Slack provider state `READY`.
+- Distinguish the host-level `sphinx_providers_health` tool from the eight baseline Slack tools. Explicitly identify `sphinx_thread_by_permalink` as cache-only.
+- Explain that `capabilities.tools: {}` is valid metadata and is not the tool catalogue.
+- Explain the OpenCode Code Mode namespace: inspect the callable surface under `tools.sphinx.*` and use exact names/schemas; a server-list/client-tool-surface mismatch is a client exposure/reconnection issue.
+- Describe conditional `sphinx_send_message`, `sphinx_prepare_manual_send`, and `sphinx_modify_emoji_reaction` accurately. In particular, an allowlisted direct send has no Desktop Confirm step but still requires current explicit operator authorization for the exact workspace, destination and body. A configured allowlist is not standing permission.
+- Do not state that all manual sends require Desktop Confirm. Desktop Confirm is an additional gate for a proposal path; emoji reactions always use prepare-only proposal plus separate exact approval and Desktop Confirm.
+- State the runtime mismatch exactly and preserve the existing profile and test-only boundary as already required above.
