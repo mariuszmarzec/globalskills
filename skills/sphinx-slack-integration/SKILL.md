@@ -52,6 +52,53 @@ If the MCP `tools/list` response is empty, do not conclude that reaction selecto
 
 If the seven baseline tools exist but `sphinx_modify_emoji_reaction` is absent, inspect the conditional gates: reaction proposal service availability, complete evidence-backed selector profile, exact message-to-conversation binding, positive READ attribute/value and required outbound authorization. Do not invent tool names, assume the tool is always registered, or report a source-code feature as unavailable merely because the current runtime configuration disables its capability.
 
+## OpenCode MCP discovery: current Sphinx contract
+
+The Sphinx MCP server's initialize response and its tools/list response answer different questions:
+
+- capabilities.tools: {} (or a tools capability with listChanged=false) is valid MCP metadata. It declares tool support; it is **not** an empty tool catalogue.
+- The concrete tool catalogue comes from the separate MCP tools/list request. Always use the exact names and input schemas returned there.
+- Sphinx registers sphinx_providers_health as a host-level baseline diagnostic independently of Slack provider readiness. If this tool is absent from tools/list, investigate the endpoint, running Sphinx build, transport/handshake and client-side catalogue before investigating Slack allowlists or reaction selectors.
+- Slack's seven baseline tools are distinct from conditional proposal tools. A missing conditional reaction tool cannot explain the absence of the baseline Slack read tools or the host health tool.
+
+### OpenCode V2 naming and invocation
+
+For the configured MCP server key sphinx:
+
+- OpenCode's default Code Mode exposes discovered tools through the server namespace, e.g. tools.sphinx.resolve_destination(...) and tools.sphinx.prepare_manual_send(...).
+- Sphinx preserves legacy raw names such as sphinx_resolve_destination and also exposes concise aliases such as resolve_destination, prepare_manual_send, send_message and modify_emoji_reaction for clients that add the server namespace themselves.
+- With OpenCode codemode: false, OpenCode flattens names with the server prefix. Do not manually prepend mcp__sphinx__ or invent wrapper names.
+- These aliases route to the same handlers; they do not bypass provider readiness, capability checks, workspace scoping, outbound authorization, audit or Desktop confirmation.
+- Direct send_message exposure is conditional on SEND_MESSAGES and durable audit/denial dependencies. Reaction preparation remains separately capability-gated.
+
+### Required agent behavior when it claims Sphinx is unavailable
+
+Never treat a memory entry, project constraint, previous-turn statement, or missing tool mention in the prompt as live connection evidence. Do not tell the operator to start/reconfigure Sphinx until the current connection has been checked.
+
+Use this sequence:
+
+1. Inspect the tools actually available in the current agent session. If the Sphinx server namespace is present, call the host diagnostic sphinx_providers_health (using the exact discovered wrapper/name) and inspect the Slack provider state.
+2. If the host diagnostic is missing, inspect the current OpenCode MCP connection with opencode mcp list. Record whether sphinx is connected, failed, disabled or absent; do not collapse these states into “Sphinx is not running.”
+3. If connected, inspect the actual server tool catalogue via MCP tools/list or OpenCode's discovered tools. Do not infer the catalogue from initialize or capabilities.tools.
+4. Classify the result:
+   - **Server absent/disconnected:** client configuration, endpoint reachability or process/transport issue.
+   - **Server connected, host health tool absent:** wrong endpoint/build, MCP registration/handshake issue, or stale client catalogue.
+   - **Host health tool present, Slack provider not READY:** provider startup/configuration failure; inspect the provider health details/logs.
+   - **Slack provider READY, baseline tools absent:** tool registration or client-side catalogue/mapping defect.
+   - **Baseline tools present, reaction tool absent:** inspect only the reaction-specific proposal service, capability, selector, message/conversation binding, positive READ evidence and outbound authorization gates.
+5. Report the exact observed state, command/tool used, and first failing boundary. Distinguish “not available to this agent session” from “Sphinx server unavailable.” Never claim the latter based only on the former.
+6. Do not ask for a Bearer token: the local loopback MCP endpoint does not require one. Do not widen allowlists or weaken Desktop Confirm to make discovery pass.
+
+OpenCode V2 normally negotiates the MCP protocol automatically. Do not add a protocol override as a speculative fix. Use protocol: legacy only as a targeted diagnostic when the endpoint fails the discovery probe and evidence points to that compatibility issue.
+
+### Current implementation references
+
+- [MCP tool discovery and OpenCode contract](https://github.com/mariuszmarzec/sphinx/blob/main/README.md)
+- [Slack MCP workflows and tool naming](https://github.com/mariuszmarzec/sphinx/blob/main/docs/slack-mcp-workflows.md#mcp-tool-discovery-and-naming)
+- Consult the current Sphinx repository tree for the MCP provider module implementation.
+
+This section supplements the provider and reaction gates above; it does not override the live tools/list catalogue or runtime evidence.
+
 ## Read and navigation safety
 
 - Treat IDs as canonical identity. Names are for candidate discovery only; ambiguous results must remain ambiguous.
