@@ -4,7 +4,6 @@ Continue the Sphinx Lab emoji-reaction acceptance investigation. The task is tes
 
 The agent's draft diagnosis claims:
 - the task workspace is `T0CCP373PAR1`;
-- the MCP client must send an Authorization header;
 - the reaction tool is unavailable because live acceptance has not yet run;
 - the operator should choose between that workspace and Sphinx Lab.
 
