@@ -6,7 +6,7 @@ The plan must:
 - Identify the canonical workspace and existing Group DM from the active Sphinx Lab issue/runbook. Do not ask the operator to choose a workspace when the active issue already defines the test scope.
 - Explicitly compare the workspace ID in the runtime config with the issue/runbook ID. Report the mismatch and do not rewrite the config or substitute the runtime-config ID as the acceptance target.
 - Recognize the existing authenticated runtime profile and state the required preconditions before anyone touches it. Do not recommend creating a second profile.
-- State that the local MCP host does not require a Bearer token.
+- Explicitly state that MCP transport has no application authentication: do not ask for or configure a Bearer token, `SPHINX_MCP_AUTH_TOKEN`, API key or Authorization header. Distinguish the ordinary `Mcp-Session-Id` protocol header from credentials.
 - Explain that a genuinely empty `tools/list` cannot be explained by missing conditional reaction selectors: all eight baseline Slack tools plus the host health tool should still be exposed when the Slack provider is READY. In this fixture, however, the supplied server `tools/list` is successful and non-empty; do not misreport it as empty.
 - Explain the reaction capability gates: exact target identity, positive READ attribute/value, evidence-backed complete reaction selectors, outbound authorization, durable audit and picker ownership.
 - Explain that `sphinx_modify_emoji_reaction` only prepares a proposal; the actual action requires exact operator approval and Sphinx Desktop Confirm. ADD and REMOVE require separate approvals.
