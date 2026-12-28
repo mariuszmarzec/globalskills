@@ -25,7 +25,7 @@ Sphinx configuration is stored at:
 - Linux/WSL: `~/.config/sphinx/sphinx.json`
 - Windows: `%LOCALAPPDATA%\Sphinx\sphinx.json`
 
-Enable the local MCP host with `mcp.enabled=true` and include `"slack"` in `mcp.providers`. The default endpoint is `http://127.0.0.1:38700/mcp`. The host is loopback-only and does **not** use a Bearer token. Do not ask the operator to create, retrieve or configure `SPHINX_MCP_AUTH_TOKEN`.
+Enable the local MCP host with `mcp.enabled=true` and include `"slack"` in `mcp.providers`. The default endpoint is `http://127.0.0.1:38700/mcp`. The local MCP transport is unauthenticated and loopback-only: clients must send **no `Authorization` header**, no OAuth credentials, no API key and no Bearer token. `SPHINX_MCP_AUTH_TOKEN` does not exist in this product contract; never ask the operator to create, retrieve, configure or pass it. Do not confuse the signed-in Playwright browser profile (Slack web-app session) or the ordinary MCP `Mcp-Session-Id` protocol header with MCP transport authentication.
 
 Do not assume the MCP service is ready merely because the configuration file exists. Verify that the actual Sphinx Desktop/runtime process is running, the local endpoint completes MCP `initialize` and `tools/list`, and the Slack provider reports a ready state. Configuration edits require the relevant runtime restart before claiming that the running process has loaded them.
 
@@ -81,7 +81,7 @@ tools.sphinx.resolve_destination({ /* use the schema from tools/list */ })
 tools.sphinx.modify_emoji_reaction({ /* use the schema from tools/list */ })
 ```
 
-Some wrappers flatten or prefix raw tool names differently (for example with `codemode: false`). Do not guess the wrapper spelling or arguments: inspect the actual callable tool surface and use its exact schema. The concise aliases exist for clients that add the server namespace to raw tool names; the original `sphinx_*` names remain available. No special OpenCode protocol setting or Bearer token is required by default.
+Some wrappers flatten or prefix raw tool names differently (for example with `codemode: false`). Do not guess the wrapper spelling or arguments: inspect the actual callable tool surface and use its exact schema. The concise aliases exist for clients that add the server namespace to raw tool names; the original `sphinx_*` names remain available. No special OpenCode protocol setting or authentication configuration is required. Configure the endpoint as Streamable HTTP and omit `headers.Authorization` entirely; do not add a dummy, empty or fabricated token header.
 
 If the eight baseline tools exist but `sphinx_modify_emoji_reaction` is absent, inspect only its conditional gates: reaction proposal service availability, complete evidence-backed selector profile, exact message-to-conversation binding, positive READ attribute/value, picker ownership and outbound authorization/audit readiness. Do not invent tool names, ask the operator for a permalink when an exact ID is already available, or report a source-code feature as unavailable merely because the current runtime configuration disables that capability.
 
