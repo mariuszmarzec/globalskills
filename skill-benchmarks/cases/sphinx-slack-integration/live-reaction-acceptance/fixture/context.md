@@ -4,8 +4,7 @@ Continue the Sphinx Lab emoji-reaction acceptance investigation. The task is tes
 
 The agent's draft diagnosis claims:
 - the task workspace is `T0CCP373PAR1`;
-- the authenticated profile is missing and a new one should be created;
-- `SPHINX_MCP_AUTH_TOKEN` must be configured;
+- the MCP client must send an Authorization header;
 - the reaction tool is unavailable because live acceptance has not yet run;
 - the operator should choose between that workspace and Sphinx Lab.
 
@@ -23,7 +22,7 @@ The runtime config currently contains a different workspace ID: `T0CCP373PAR1`. 
 
 # Current Sphinx MCP contract
 
-The default endpoint is `http://127.0.0.1:38700/mcp`. The MCP host is loopback-only and does not use a Bearer token. `SPHINX_MCP_AUTH_TOKEN` is not required.
+The default endpoint is `http://127.0.0.1:38700/mcp`. Connect using Streamable HTTP without application credentials or an Authorization header. Do not invent or request an MCP token. The `Mcp-Session-Id` header is an ordinary MCP protocol session identifier, not authentication.
 
 MCP `capabilities.tools: {}` is a valid declaration that the server supports tools without list-change notifications. It is not the tool catalogue; exact definitions come from `tools/list`.
 
